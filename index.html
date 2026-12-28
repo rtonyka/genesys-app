@@ -436,7 +436,19 @@
     return openList(
       "Agents in " + mu.name,
       "agents",
-      progress => readAllPages("workforcemanagement/managementunits/" + mu.id + "/users", progress),
+      async progress => {
+        // 1. Agent IDs in the selected Management Unit
+        const members = await readAllPages(
+          "workforcemanagement/managementunits/" + mu.id + "/users",
+          count => progress(count)
+        );
+        if (members.length === 0) return [];
+
+        // 2. Names for those IDs from the users list
+        const wanted = new Set(members.map(m => m.id));
+        const users = await readAllPages("users", count => progress(count));
+        return users.filter(u => wanted.has(u.id));
+      },
       pickAgent,
       "No agents found in " + mu.name + "."
     );
