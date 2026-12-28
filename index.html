@@ -146,6 +146,7 @@
     .bar-rect { transition: opacity 0.15s; }
     .bar-rect:hover { opacity: 0.75; }
     .chart-key { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+    .threshold-key { display: inline-block; width: 22px; border-top: 2px dashed #18223a; margin: 0 4px; }
     .chart-note { font-size: 0.84rem; color: var(--muted); line-height: 1.5; margin: 10px 0 0 0; }
 
     @media (max-width: 1000px) {
@@ -1488,8 +1489,8 @@
 
   // ---------- absence in Management Unit ----------
 
-  // Reads every agent's time off in the selected Management Unit and counts,
-  // per day, the approved full-day requests (one count per request per day).
+  // Reads every agent's time off in the selected Management Unit and counts, per day and
+  // per activity code, the approved full-day requests (one count per request per day).
   async function loadAbsence() {
     if (!selectedMU) { showMessage("Select a Management Unit first.", true); return; }
     const period = readPeriod();
@@ -1501,13 +1502,16 @@
     $("refreshAbsenceBtn").disabled = true;
 
     try {
+      await loadTimeOffTypes();   // activity code names and colours for the stacks
+
       showMessage("Reading agents in " + mu.name + "...");
       const members = await readAllPages(
         "workforcemanagement/managementunits/" + mu.id + "/users",
         n => showMessage("Reading agents... " + n + " read so far")
       );
 
-      const counts = new Map();
+      const byDay = new Map();      // day -> Map(typeId -> count)
+      const typeNames = new Map();  // typeId -> name
       let failed = 0;
       let requestsRead = 0;
       const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
@@ -1530,10 +1534,12 @@
             requestsRead++;
             const r = normalizeRequest(raw);
             if (!/^approved$/i.test(r.status) || r.partial) continue;
+            typeNames.set(r.typeId, r.typeName);
             for (const e of r.entries) {
-              if (e.date >= period.from && e.date <= period.to) {
-                counts.set(e.date, (counts.get(e.date) || 0) + 1);
-              }
+              if (e.date < period.from || e.date > period.to) continue;
+              if (!byDay.has(e.date)) byDay.set(e.date, new Map());
+              const perType = byDay.get(e.date);
+              perType.set(r.typeId, (perType.get(r.typeId) || 0) + 1);
             }
           }
         }
@@ -1541,10 +1547,10 @@
 
       absenceCache = {
         muId: mu.id, muName: mu.name, from: period.from, to: period.to,
-        counts, agents: members.length, failed, requestsRead
+        byDay, typeNames, agents: members.length, failed, requestsRead
       };
       renderAbsence();
-      const total = [...counts.values()].reduce((a, b) => a + b, 0);
+      const total = absenceTotal(absenceCache);
       showMessage("Read " + members.length + " agents and " + requestsRead + " time off requests. " +
                   total + " approved full-day absences in " + mu.name + "." +
                   (failed ? " " + failed + " agent(s) could not be read." : ""), failed > 0);
@@ -1554,6 +1560,30 @@
     } finally {
       updateButtons();
     }
+  }
+
+  // Total of one day across all activity codes
+  function dayTotal(c, key) {
+    const perType = c.byDay.get(key);
+    if (!perType) return 0;
+    let sum = 0;
+    for (const v of perType.values()) sum += v;
+    return sum;
+  }
+
+  function absenceTotal(c) {
+    let sum = 0;
+    for (const perType of c.byDay.values()) for (const v of perType.values()) sum += v;
+    return sum;
+  }
+
+  // Activity codes in the period, largest first (same order in every stack)
+  function orderedTypes(c) {
+    const totals = new Map();
+    for (const perType of c.byDay.values()) {
+      for (const [typeId, v] of perType) totals.set(typeId, (totals.get(typeId) || 0) + v);
+    }
+    return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([typeId, total]) => ({ typeId, total }));
   }
 
   // Rounds the largest value up to a clean axis maximum and step
@@ -1592,16 +1622,17 @@
     });
   }
 
-  // Bar chart: X = days in the period, Y = approved full-day absences per day
-  function drawAbsenceChart(counts, from, to) {
-    const days = dayKeysBetween(from, to);
-    const n = Math.max(days.length, 1);
-    const values = days.map(k => counts.get(k) || 0);
-    const ticks = niceTicks(Math.max(0, ...values));
+  // Stacked bar chart: X = days in the period, Y = approved full-day absences,
+  // each bar split by activity code. A dashed line marks the number of agents in the unit.
+  function drawAbsenceChart(c, days) {
+    const types = orderedTypes(c);
+    const totals = days.map(k => dayTotal(c, k));
+    const maxStack = Math.max(0, ...totals);
+    const ticks = niceTicks(Math.max(maxStack, c.agents));
 
-    const slot = Math.max(6, Math.min(20, Math.floor(1100 / n)));   // width of one day
+    const slot = Math.max(6, Math.min(20, Math.floor(1100 / Math.max(days.length, 1))));
     const left = 52, right = 12, top = 14, bottom = 46;
-    const plotW = n * slot;
+    const plotW = days.length * slot;
     const plotH = 300;
     const W = left + plotW + right;
     const H = top + plotH + bottom;
@@ -1609,15 +1640,8 @@
 
     const svg = svgEl("svg", {
       width: W, height: H, viewBox: "0 0 " + W + " " + H,
-      role: "img", "aria-label": "Bar chart of approved full-day absences per day"
+      role: "img", "aria-label": "Stacked bar chart of approved full-day absences per day"
     });
-
-    const defs = svgEl("defs", {});
-    const grad = svgEl("linearGradient", { id: "barGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
-    grad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#ff7a3d" }));
-    grad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#ff4f1f" }));
-    defs.appendChild(grad);
-    svg.appendChild(defs);
 
     // Horizontal gridlines and Y-axis values
     for (let v = 0; v <= ticks.max; v += ticks.step) {
@@ -1639,21 +1663,44 @@
     yTitle.textContent = "Approved full-day absences";
     svg.appendChild(yTitle);
 
-    // Bars, one per day
+    // Stacked bars, one per day, one segment per activity code
     days.forEach((key, i) => {
-      const v = values[i];
-      if (!v) return;
+      const perType = c.byDay.get(key);
+      if (!perType) return;
       const x = left + i * slot + slot * 0.18;
-      const y = yOf(v);
-      const rect = svgEl("rect", {
-        x, y, width: slot * 0.64, height: top + plotH - y, rx: 2,
-        fill: "url(#barGrad)", class: "bar-rect"
-      });
+      const width = slot * 0.64;
+      let acc = 0;
+      const parts = [];
+      for (const t of types) {
+        const v = perType.get(t.typeId) || 0;
+        if (!v) continue;
+        const yTop = yOf(acc + v);
+        const yBottom = yOf(acc);
+        const rect = svgEl("rect", {
+          x, y: yTop, width, height: yBottom - yTop,
+          fill: colorFor(t.typeId), stroke: "#ffffff", "stroke-width": 0.6, class: "bar-rect"
+        });
+        svg.appendChild(rect);
+        parts.push(c.typeNames.get(t.typeId) + ": " + v);
+        acc += v;
+      }
       const title = svgEl("title", {});
-      title.textContent = formatDay(key) + ": " + v + " approved full-day " + (v === 1 ? "absence" : "absences");
-      rect.appendChild(title);
-      svg.appendChild(rect);
+      title.textContent = formatDay(key) + " - " + acc + " absence" + (acc === 1 ? "" : "s") + " (" + parts.join(", ") + ")";
+      svg.lastChild.parentNode.appendChild(title);
     });
+
+    // Threshold: number of agents in the Management Unit
+    const yAgents = yOf(c.agents);
+    svg.appendChild(svgEl("line", {
+      x1: left, x2: left + plotW, y1: yAgents, y2: yAgents,
+      stroke: "#18223a", "stroke-width": 2, "stroke-dasharray": "7 5"
+    }));
+    const agentLabel = svgEl("text", {
+      x: left + 6, y: yAgents - 6, "font-size": 11, "font-weight": 600, fill: "#18223a",
+      stroke: "#ffffff", "stroke-width": 4, "paint-order": "stroke"
+    });
+    agentLabel.textContent = "Agents in unit: " + c.agents;
+    svg.appendChild(agentLabel);
 
     // Month labels on the X axis (the year is shown on the first label and each January)
     days.forEach((key, i) => {
@@ -1701,36 +1748,43 @@
     }
 
     const days = dayKeysBetween(c.from, c.to);
-    const values = days.map(k => c.counts.get(k) || 0);
-    const total = values.reduce((a, b) => a + b, 0);
-    const daysWith = values.filter(v => v > 0).length;
+    const totals = days.map(k => dayTotal(c, k));
+    const total = totals.reduce((a, b) => a + b, 0);
+    const daysWith = totals.filter(v => v > 0).length;
     let peakIdx = 0;
-    values.forEach((v, i) => { if (v > values[peakIdx]) peakIdx = i; });
-    const average = days.length ? total / days.length : 0;
+    totals.forEach((v, i) => { if (v > totals[peakIdx]) peakIdx = i; });
 
     kpis.appendChild(insightCard("Approved full-day absences", total));
+    kpis.appendChild(insightCard("Agents in unit", c.agents));
+    kpis.appendChild(insightCard("Peak day", total ? totals[peakIdx] + " on " + formatDay(days[peakIdx]) : "-"));
     kpis.appendChild(insightCard("Days with absence", daysWith + " of " + days.length));
-    kpis.appendChild(insightCard("Peak day", total ? values[peakIdx] + " on " + formatDay(days[peakIdx]) : "-"));
-    kpis.appendChild(insightCard("Average per day", average.toFixed(1)));
     kpis.hidden = false;
 
     const wrap = el("div", "chart-wrap");
-    wrap.appendChild(el("div", "chart-title", "Approved full-day absences per day"));
+    wrap.appendChild(el("div", "chart-title", "Approved full-day absences per day, by activity code"));
     wrap.appendChild(el("div", "chart-sub", c.muName + "  \u00b7  all agents  \u00b7  " + c.from + " to " + c.to));
-    wrap.appendChild(drawAbsenceChart(c.counts, c.from, c.to));
+    wrap.appendChild(drawAbsenceChart(c, days));
 
+    // Key: one entry per activity code, then the threshold
     const key = el("div", "chart-key");
-    const swatch = el("span", "swatch");
-    swatch.style.background = "linear-gradient(180deg, #ff7a3d, #ff4f1f)";
-    key.appendChild(swatch);
-    key.appendChild(el("span", null, "Approved full-day absences on that day"));
+    for (const t of orderedTypes(c)) {
+      const swatch = el("span", "swatch");
+      swatch.style.background = colorFor(t.typeId);
+      key.appendChild(swatch);
+      key.appendChild(el("span", null, c.typeNames.get(t.typeId) + " (" + t.total + ")"));
+    }
+    const line = el("span", "threshold-key");
+    key.appendChild(line);
+    key.appendChild(el("span", null, "Agents in Management Unit (" + c.agents + ")"));
     wrap.appendChild(key);
 
     wrap.appendChild(el("p", "chart-note",
-      "How to read this chart: each bar is one day in the selected period. Its height is the number " +
-      "of approved full-day Time Off requests on that day, for all agents in the Management Unit. " +
-      "A request that spans several days is counted once for each day. Partial-day requests and " +
-      "requests that are not approved are not included."));
+      "How to read this chart: each bar is one day in the selected period. The bar is split by " +
+      "activity code, so you can see what the absences are, and its full height is the number of " +
+      "approved full-day Time Off requests on that day. The dashed line is the number of agents in " +
+      "the Management Unit. A bar that reaches the line means every agent has an approved full-day " +
+      "absence that day. A request spanning several days counts once for each day, and partial-day " +
+      "and non-approved requests are not included."));
     wrap.appendChild(el("p", "chart-note",
       "Read " + c.agents + " agents and " + c.requestsRead + " time off requests" +
       (c.failed ? "; " + c.failed + " agent(s) could not be read." : ".")));
