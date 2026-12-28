@@ -102,16 +102,16 @@
     /* Year calendar */
     .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
     .month h3 { margin: 0 0 6px 0; font-size: 0.92rem; font-weight: 650; color: var(--navy); }
-    .grid { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
-    .dow { background: #f4f6fb; font-size: 0.68rem; font-weight: 600; color: var(--muted); padding: 6px 0; text-align: center; }
-    .day { min-height: 56px; padding: 5px 4px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: #fff; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; }
-    .day:nth-child(7n+1) { border-left: none; }
-    .day.out { background: #fafbfd; }
-    .num { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 600; font-size: 0.75rem; }
-    .day.today .num { background: var(--orange); color: #fff; }
-    .bars { width: 100%; display: flex; flex-direction: column; gap: 2px; }
-    .bar { height: 6px; border-radius: 3px; }
-    .bar.partial { height: 0; background: none; border-top: 3px dotted; border-radius: 0; margin: 1px 0; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; background: #fff; }
+    .dow { font-size: 0.66rem; font-weight: 600; color: var(--muted); text-align: center; padding-bottom: 2px; }
+    .day { aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; background: #f1f4fa; color: var(--text); font-size: 0.74rem; min-width: 0; cursor: default; transition: transform 0.12s; }
+    .day.out { background: transparent; }
+    .day.has-off { cursor: help; }
+    .day.has-off:hover { transform: scale(1.08); box-shadow: 0 4px 10px rgba(14, 26, 54, 0.22); }
+    .day.solid { color: #fff; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+    .day.partial-cell { color: var(--text); font-weight: 600; }
+    .day.today { box-shadow: inset 0 0 0 2px var(--orange); }
+    .day.today.solid { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--orange); }
 
     /* Status bar */
     .statusbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3); font-size: 0.88rem; max-width: min(860px, 92vw); z-index: 40; }
@@ -907,7 +907,7 @@
 
       allRequests = raw.map(normalizeRequest);
       allApproved = allRequests.filter(r => /^approved$/i.test(r.status));
-      selectedTypeIds = new Set(visibleRequests().map(r => r.typeId));
+      selectedTypeIds = new Set(visibleDayRows().map(x => x.r.typeId));
 
       updateSelection();
       renderFilters();
@@ -929,28 +929,35 @@
   }
 
   // ---------- filtering ----------
-  // Number of a request's days that fall inside the selected period
-  function inPeriodDays(r) {
-    let count = 0;
-    for (const d of r.days) {
-      if (d >= periodFrom && d <= periodTo) count++;
+  // One row per request per day, for days inside the selected period
+  function periodDayRows() {
+    const rows = [];
+    for (const r of allApproved) {
+      for (const d of r.days) {
+        if (d >= periodFrom && d <= periodTo) rows.push({ r, d });
+      }
     }
-    return count;
+    return rows;
   }
 
-  // Approved requests with at least one day in the period, narrowed to the selected day type
-  function visibleRequests() {
-    return allApproved.filter(r => {
-      if (inPeriodDays(r) === 0) return false;
+  // Day rows narrowed to the selected day type (all / full / partial)
+  function visibleDayRows() {
+    return periodDayRows().filter(({ r }) => {
       if (dayFilter === "full") return !r.partial;
       if (dayFilter === "partial") return r.partial;
       return true;
     });
   }
 
+  // Requests with at least one day in the period, narrowed to the selected day type
+  function visibleRequests() {
+    const ids = new Set(visibleDayRows().map(x => x.r));
+    return [...ids];
+  }
+
   function setDayFilter(f) {
     dayFilter = f;
-    selectedTypeIds = new Set(visibleRequests().map(r => r.typeId));
+    selectedTypeIds = new Set(visibleDayRows().map(x => x.r.typeId));
     renderFilters();
     renderLegend();
     renderCalendar();
@@ -971,49 +978,45 @@
   }
 
   function renderFilters() {
-    const inPeriod = allApproved.filter(r => inPeriodDays(r) > 0);
-    const full = inPeriod.filter(r => !r.partial).length;
-    const partial = inPeriod.filter(r => r.partial).length;
-    const multi = inPeriod.filter(r => inPeriodDays(r) > 1).length;
+    const all = periodDayRows();
+    const full = all.filter(x => !x.r.partial).length;
+    const partial = all.length - full;
+    const multiRequests = [...new Set(all.map(x => x.r))].filter(r => inPeriodDays(r) > 1).length;
+    const distinctDays = new Set(all.map(x => x.d)).size;
 
-    $("filterAll").textContent = "All approved (" + inPeriod.length + ")";
+    $("filterAll").textContent = "All approved (" + all.length + ")";
     $("filterFull").textContent = "Full day (" + full + ")";
     $("filterPartial").textContent = "Partial day (" + partial + ")";
     $("filterAll").classList.toggle("active", dayFilter === "all");
     $("filterFull").classList.toggle("active", dayFilter === "full");
     $("filterPartial").classList.toggle("active", dayFilter === "partial");
 
-    // Insights from the data already read: days off, top type, busiest month
-    const dayCount = new Set();
-    const typeDays = new Map();
-    const monthDays = new Map();
-    for (const r of inPeriod) {
-      for (const d of r.days) {
-        if (d < periodFrom || d > periodTo) continue;
-        dayCount.add(d);
-        typeDays.set(r.typeName, (typeDays.get(r.typeName) || 0) + 1);
-        const month = d.slice(0, 7);
-        monthDays.set(month, (monthDays.get(month) || 0) + 1);
-      }
+    // Insights, counting each day of a request as one request
+    const typeRows = new Map();
+    const monthRows = new Map();
+    for (const { r, d } of all) {
+      typeRows.set(r.typeName, (typeRows.get(r.typeName) || 0) + 1);
+      const month = d.slice(0, 7);
+      monthRows.set(month, (monthRows.get(month) || 0) + 1);
     }
-    const topType = [...typeDays.entries()].sort((a, b) => b[1] - a[1])[0];
-    const topMonth = [...monthDays.entries()].sort((a, b) => b[1] - a[1])[0];
+    const topType = [...typeRows.entries()].sort((a, b) => b[1] - a[1])[0];
+    const topMonth = [...monthRows.entries()].sort((a, b) => b[1] - a[1])[0];
     const monthLabel = topMonth
       ? MONTHS[Number(topMonth[0].slice(5, 7)) - 1] + " " + topMonth[0].slice(0, 4)
       : "-";
 
     const insights = $("insights");
     insights.innerHTML = "";
-    insights.appendChild(insightCard("Days off", dayCount.size));
-    insights.appendChild(insightCard("Requests", inPeriod.length));
+    insights.appendChild(insightCard("Days off", distinctDays));
+    insights.appendChild(insightCard("Requests (per day)", all.length));
     insights.appendChild(insightCard("Top type", topType ? topType[0] : "-"));
     insights.appendChild(insightCard("Busiest month", monthLabel));
     insights.hidden = false;
 
     const summary = $("summary");
     summary.textContent =
-      "Between " + periodFrom + " and " + periodTo + ": " + full + " full day, " +
-      partial + " partial day, " + multi + " spanning more than one day.";
+      "Between " + periodFrom + " and " + periodTo + ": " + all.length + " requests (counted per day): " +
+      full + " full day, " + partial + " partial day. " + multiRequests + " requests span more than one day.";
     summary.hidden = false;
   }
 
@@ -1022,10 +1025,10 @@
     const legend = $("legend");
     legend.innerHTML = "";
 
-    const visible = visibleRequests();
+    const rows = visibleDayRows();
     const counts = new Map();
     const names = new Map();
-    for (const r of visible) {
+    for (const { r } of rows) {
       counts.set(r.typeId, (counts.get(r.typeId) || 0) + 1);
       names.set(r.typeId, r.typeName);
     }
@@ -1038,7 +1041,7 @@
     }
 
     const allSelected = selectedTypeIds.size === counts.size;
-    legend.appendChild(legendItem("All types", null, visible.length, allSelected, checked => {
+    legend.appendChild(legendItem("All types", null, rows.length, allSelected, checked => {
       selectedTypeIds = checked ? new Set(counts.keys()) : new Set();
       renderLegend();
       renderCalendar();
@@ -1094,6 +1097,14 @@
     }
     if (!periodFrom || !periodTo) return;
 
+    // Requests per day, for the types currently ticked in the legend
+    const dayMap = new Map();
+    for (const { r, d } of visibleDayRows()) {
+      if (!selectedTypeIds.has(r.typeId)) continue;
+      if (!dayMap.has(d)) dayMap.set(d, []);
+      dayMap.get(d).push(r);
+    }
+
     const from = parseDateInput(periodFrom);
     const to = parseDateInput(periodTo);
     const multiYear = from.getFullYear() !== to.getFullYear();
@@ -1106,7 +1117,7 @@
 
     let guard = 0;
     while (y < endY || (y === endY && m <= endM)) {
-      grid.appendChild(buildMonth(y, m, multiYear));
+      grid.appendChild(buildMonth(y, m, multiYear, dayMap));
       m++;
       if (m > 11) { m = 0; y++; }
       if (++guard > 36) break;
@@ -1114,7 +1125,37 @@
     cal.appendChild(grid);
   }
 
-  function buildMonth(year, month, showYear) {
+  // Colours one day square: solid for full day, tinted with a dotted outline for partial day.
+  // Several types on the same day are shown as vertical colour stripes.
+  function paintDay(cell, requests) {
+    const types = new Map();
+    for (const r of requests) {
+      if (!types.has(r.typeId)) types.set(r.typeId, { color: colorFor(r.typeId), partial: r.partial, name: r.typeName });
+    }
+    const items = [...types.values()];
+
+    cell.classList.add("has-off");
+    if (items.length === 1) {
+      const it = items[0];
+      if (it.partial) {
+        cell.classList.add("partial-cell");
+        cell.style.background = it.color + "33";
+        cell.style.outline = "2px dotted " + it.color;
+        cell.style.outlineOffset = "-3px";
+      } else {
+        cell.classList.add("solid");
+        cell.style.background = it.color;
+      }
+    } else {
+      cell.classList.add("solid");
+      const n = items.length;
+      const stops = items.map((it, i) =>
+        it.color + " " + (i / n * 100).toFixed(2) + "% " + ((i + 1) / n * 100).toFixed(2) + "%");
+      cell.style.background = "linear-gradient(90deg, " + stops.join(", ") + ")";
+    }
+  }
+
+  function buildMonth(year, month, showYear, dayMap) {
     const wrap = el("div", "month");
     const monthName = MONTHS[month];
     wrap.appendChild(el("h3", null, showYear ? monthName + " " + year : monthName));
@@ -1127,40 +1168,19 @@
     const leading = (new Date(year, month, 1).getDay() + 6) % 7;   // Monday = 0
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const today = todayKey();
-    const visible = visibleRequests();
 
     for (let i = 0; i < leading; i++) grid.appendChild(el("div", "day out"));
 
     for (let d = 1; d <= daysInMonth; d++) {
       const key = keyOf(year, month, d);
-      const events = visible.filter(r => selectedTypeIds.has(r.typeId) && r.days.has(key));
+      const cell = el("div", "day" + (key === today ? " today" : ""), String(d));
+      const requests = dayMap.get(key) || [];
 
-      const cell = el("div", "day" + (key === today ? " today" : ""));
-      cell.appendChild(el("div", "num", String(d)));
-
-      if (events.length) {
-        // One bar per type that is off on this day (up to 3)
-        const types = [];
-        for (const r of events) {
-          if (!types.some(t => t.typeId === r.typeId)) types.push(r);
-        }
-        const bars = el("div", "bars");
-        types.slice(0, 3).forEach(r => {
-          const bar = el("div", "bar");
-          const color = colorFor(r.typeId);
-          if (r.partial) {
-            bar.classList.add("partial");
-            bar.style.borderTopColor = color;      // dotted line in the type's colour
-          } else {
-            bar.style.background = color;
-          }
-          bars.appendChild(bar);
-        });
-        cell.appendChild(bars);
-
+      if (requests.length) {
+        paintDay(cell, requests);
         // Hover over the day to see the time off types and dates
-        cell.title = events.map(r => r.typeName + " (" + r.start + " to " + r.end + ")" +
-                                     (r.partial ? " - partial day" : " - full day")).join("\n");
+        cell.title = requests.map(r => r.typeName + " (" + r.start + " to " + r.end + ")" +
+                                       (r.partial ? " - partial day" : " - full day")).join("\n");
       }
       grid.appendChild(cell);
     }
