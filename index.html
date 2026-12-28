@@ -28,6 +28,8 @@
     .btn-secondary:hover:not(:disabled) { background: linear-gradient(135deg, #eaf1ff 0%, #dce8ff 100%); border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(31, 95, 191, 0.18); }
     .btn-secondary:active:not(:disabled) { transform: translateY(0); }
     .btn-secondary.active { background: linear-gradient(135deg, #2a6fd6 0%, #1f4fa6 100%); color: #fff; border-color: #1f4fa6; box-shadow: 0 6px 14px rgba(31, 95, 191, 0.35); }
+    .btn-export { background: linear-gradient(135deg, #22a06b 0%, #15805a 100%); color: #fff; box-shadow: 0 2px 6px rgba(21, 128, 90, 0.25); transition: transform 0.15s, box-shadow 0.2s; }
+    .btn-export:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(21, 128, 90, 0.35); }
     .btn-ghost { background: transparent; color: var(--muted); }
     .btn-ghost:hover:not(:disabled) { color: var(--text); background: #eef1f5; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -142,6 +144,7 @@
           <input type="date" id="toDate">
         </label>
         <button class="btn btn-primary" id="loadTimeOffBtn">Show time off</button>
+        <button class="btn btn-export" id="exportBtn">Export CSV</button>
       </div>
 
       <div class="actions day-filter">
@@ -189,11 +192,13 @@
   let timeOffTypes = [];         // Time Off Type activity codes for the selected BU
   let timeOffTypesBuId = null;   // BU the list above belongs to
   let typeColors = new Map();    // typeId -> colour
-  let allApproved = [];          // every approved request read for the agent (not period-limited)
+  let allRequests = [];          // every request read for the agent, all statuses
+  let allApproved = [];          // the approved ones
   let selectedTypeIds = new Set();
   let dayFilter = "all";         // "all" | "full" | "partial"
   let periodFrom = "";
   let periodTo = "";
+  let userNameCache = new Map(); // user id -> name (for "Approved by")
 
   // Picker state
   let pickerAllItems = [];
@@ -391,6 +396,21 @@
     return out;
   }
 
+  // Name of a user by ID, cached so each user is looked up once
+  async function resolveUserName(id) {
+    if (!id) return "";
+    if (userNameCache.has(id)) return userNameCache.get(id);
+    let name = id;
+    try {
+      const u = await apiGet("users/" + id);
+      name = labelOf(u);
+    } catch (err) {
+      if (/session/i.test(err.message)) throw err;
+    }
+    userNameCache.set(id, name);
+    return name;
+  }
+
   // Finds a display name in the places Genesys may store it
   function labelOf(item) {
     return item.name ||
@@ -490,6 +510,7 @@
   // ---------- Business Unit, Management Unit and Agent ----------
   function resetAgentAndTimeOff() {
     selectedAgent = null;
+    allRequests = [];
     allApproved = [];
     selectedTypeIds = new Set();
     $("timeoffCard").hidden = true;
@@ -576,7 +597,7 @@
     loadTimeOff();
   }
 
-  // ---------- date helpers ----------
+  // ---------- date and time helpers ----------
   const pad = n => String(n).padStart(2, "0");
   const keyOf = (y, m, d) => y + "-" + pad(m + 1) + "-" + pad(d);   // m is 0-based
   const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
@@ -600,6 +621,27 @@
       set.add(keyOf(d.getFullYear(), d.getMonth(), d.getDate()));
       d.setDate(d.getDate() + 1);
     }
+  }
+
+  // Converts a date (YYYY-MM-DD) or a date-time (2026-12-31T11:00:00Z) to a local YYYY-MM-DD key
+  function toDayKey(value) {
+    if (typeof value !== "string" || !DATE_RE.test(value)) return null;
+    if (value.length === 10) return value;                      // plain date, use as is
+    const d = new Date(value);                                  // date-time, convert to local time
+    return isNaN(d) ? value.slice(0, 10) : keyOf(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  // "HH:MM" in local time
+  function localTime(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  // "YYYY-MM-DD HH:MM" in local time
+  function localDateTime(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return iso || "";
+    return keyOf(d.getFullYear(), d.getMonth(), d.getDate()) + " " + localTime(iso);
   }
 
   // ---------- year buttons and period ----------
@@ -672,14 +714,11 @@
     }
   }
 
-  // Converts a date (YYYY-MM-DD) or a date-time (2026-12-31T11:00:00Z) to a local YYYY-MM-DD key
-  function toDayKey(value) {
-    if (typeof value !== "string" || !DATE_RE.test(value)) return null;
-    if (value.length === 10) return value;                      // plain date, use as is
-    const d = new Date(value);                                  // date-time, convert to local time
-    return isNaN(d) ? value.slice(0, 10) : keyOf(d.getFullYear(), d.getMonth(), d.getDate());
-  }
-
+  // Turns one request into a list of day entries, one per day:
+  // { date, startIso, durationMin, payableMin }
+  // Full-day requests list their dates in fullDayManagementUnitDates; partial-day requests
+  // list a start date-time per day in partialDayStartDateTimes. durationMinutes and
+  // payableMinutes line up with those lists by position.
   function normalizeRequest(r) {
     const typeId = (r.timeOffType && r.timeOffType.id) || r.activityCodeId || r.timeOffTypeId ||
                    (r.activityCode && r.activityCode.id) || "unknown";
@@ -688,42 +727,49 @@
                      (r.timeOffType && r.timeOffType.name) || (r.activityCode && r.activityCode.name) ||
                      r.timeOffTypeName || "Unknown type";
 
-    // Full or partial day, from the request itself
     const partial = typeof r.isFullDayRequest === "boolean" ? !r.isFullDayRequest : false;
+    const values = partial
+      ? (r.partialDayStartDateTimes || [])
+      : (r.fullDayManagementUnitDates || r.fullDayUserDates || []);
+    const durations = r.durationMinutes || [];
+    const payables = r.payableMinutes || [];
 
-    // Days covered by the request
-    const days = new Set();
-    // Full-day requests list their dates here
-    for (const field of ["fullDayManagementUnitDates", "fullDayUserDates"]) {
-      for (const value of (r[field] || [])) {
-        const key = toDayKey(value);
-        if (key) days.add(key);
-      }
-    }
-    // Partial-day requests list a date and time for each day here
-    for (const field of ["partialDayStartDateTimes", "partialDayUserStartDateTimes"]) {
-      for (const value of (r[field] || [])) {
-        const key = toDayKey(value);
-        if (key) days.add(key);
-      }
-    }
-    // Fallback: every day from startDate to endDate, if no day lists were found
-    if (days.size === 0 && r.startDate) {
+    const entries = [];
+    values.forEach((v, i) => {
+      const date = toDayKey(v);
+      if (!date) return;
+      entries.push({
+        date,
+        startIso: v.length > 10 ? v : null,
+        durationMin: typeof durations[i] === "number" ? durations[i] : null,
+        payableMin: typeof payables[i] === "number" ? payables[i] : null
+      });
+    });
+
+    // Fallback: every day from startDate to endDate, when no day lists were found
+    if (entries.length === 0 && r.startDate) {
       const start = toDayKey(r.startDate);
       const end = toDayKey(r.endDate) || start;
+      const days = new Set();
       if (start) addDayRange(days, start, end);
+      days.forEach(d => entries.push({ date: d, startIso: null, durationMin: null, payableMin: null }));
     }
 
-    const sorted = [...days].sort();
+    entries.sort((a, b) => a.date.localeCompare(b.date));
     return {
       id: r.id,
-      days,
-      start: sorted[0] || "",
-      end: sorted[sorted.length - 1] || "",
+      entries,
+      days: new Set(entries.map(e => e.date)),
       typeId,
       typeName,
       status: r.status || "",
-      partial
+      partial,
+      paid: r.paid === true,
+      notes: r.notes || "",
+      reviewedDate: r.reviewedDate || "",
+      approvedById: (r.modifiedBy && r.modifiedBy.id) || "",
+      start: entries.length ? entries[0].date : "",
+      end: entries.length ? entries[entries.length - 1].date : ""
     };
   }
 
@@ -748,8 +794,8 @@
 
       if (raw.length) console.log("First time off request (raw):", raw[0]);
 
-      const all = raw.map(normalizeRequest);
-      allApproved = all.filter(r => /^approved$/i.test(r.status));
+      allRequests = raw.map(normalizeRequest);
+      allApproved = allRequests.filter(r => /^approved$/i.test(r.status));
       selectedTypeIds = new Set(visibleRequests().map(r => r.typeId));
 
       renderFilters();
@@ -970,6 +1016,132 @@
     return wrap;
   }
 
+  // ---------- CSV export ----------
+  const CSV_HEADER = [
+    "Agent Name", "Agent ID", "Activity Code", "Activity Code ID", "Date",
+    "Full or Partial Day", "Paid or Unpaid", "Status", "Start Time", "End Time",
+    "Duration (min)", "Payable (min)", "Comment", "Approved By", "Approved On"
+  ];
+
+  // Quotes a CSV value when it contains a comma, quote or line break
+  function csvCell(value) {
+    const s = value === null || value === undefined ? "" : String(value);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  async function buildCsvRows(from, to) {
+    const rows = [];
+    // Every request, all statuses, one row per day inside the period
+    const requests = allRequests.filter(r => r.entries.some(e => e.date >= from && e.date <= to));
+
+    for (const r of requests) {
+      const approved = /^approved$/i.test(r.status);
+      const approvedBy = approved ? await resolveUserName(r.approvedById) : "";
+      const approvedOn = approved && r.reviewedDate ? localDateTime(r.reviewedDate) : "";
+
+      for (const e of r.entries) {
+        if (e.date < from || e.date > to) continue;
+        const hasTimes = e.startIso !== null;
+        const startTime = hasTimes ? localTime(e.startIso) : "";
+        const endTime = hasTimes && e.durationMin !== null
+          ? localTime(new Date(new Date(e.startIso).getTime() + e.durationMin * 60000).toISOString())
+          : "";
+
+        rows.push([
+          selectedAgent.name,
+          selectedAgent.id,
+          r.typeName,
+          r.typeId,
+          e.date,
+          r.partial ? "Partial" : "Full",
+          r.paid ? "Paid" : "Unpaid",
+          r.status,
+          startTime,
+          endTime,
+          e.durationMin === null ? "" : e.durationMin,
+          e.payableMin === null ? "" : e.payableMin,
+          r.notes,
+          approvedBy,
+          approvedOn
+        ]);
+      }
+    }
+
+    rows.sort((a, b) => a[4].localeCompare(b[4]) || a[7].localeCompare(b[7]));
+    return rows;
+  }
+
+  // Asks where to save (Edge and Chrome). Other browsers download to the usual folder.
+  async function saveCsv(text, suggestedName) {
+    const blob = new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" });
+
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName,
+          types: [{ description: "CSV file", accept: { "text/csv": [".csv"] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return true;
+      } catch (err) {
+        if (err.name === "AbortError") return false;   // user cancelled
+        throw err;
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = suggestedName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  }
+
+  async function exportCsv() {
+    if (!selectedAgent) {
+      showMessage("Select an Agent first.", true);
+      return;
+    }
+    if (allRequests.length === 0) {
+      showMessage("Press 'Show time off' first, then export.", true);
+      return;
+    }
+    const from = $("fromDate").value;
+    const to = $("toDate").value;
+    if (!from || !to || from > to) {
+      showMessage("Choose a valid From and To date.", true);
+      return;
+    }
+
+    $("exportBtn").disabled = true;
+    try {
+      showMessage("Preparing CSV for " + selectedAgent.name + "...");
+      const rows = await buildCsvRows(from, to);
+      if (rows.length === 0) {
+        showMessage("No time off requests for " + selectedAgent.name + " between " + from + " and " + to + ".");
+        return;
+      }
+
+      const lines = [CSV_HEADER, ...rows].map(row => row.map(csvCell).join(","));
+      const fileName = "time-off_" + selectedAgent.name.replace(/[^a-z0-9]+/gi, "_") +
+                       "_" + from + "_to_" + to + ".csv";
+      const saved = await saveCsv(lines.join("\r\n"), fileName);
+      showMessage(saved
+        ? "Exported " + rows.length + " rows to " + fileName + "."
+        : "Export cancelled.");
+    } catch (err) {
+      showMessage("Export failed. " + err.message, true);
+      console.error(err);
+    } finally {
+      $("exportBtn").disabled = false;
+    }
+  }
+
   // ---------- wire up buttons ----------
   $("loginBtn").addEventListener("click", startLogin);
   $("logoutBtn").addEventListener("click", logout);
@@ -990,6 +1162,7 @@
   $("fromDate").addEventListener("change", updateYearButtons);
   $("toDate").addEventListener("change", updateYearButtons);
   $("loadTimeOffBtn").addEventListener("click", loadTimeOff);
+  $("exportBtn").addEventListener("click", exportCsv);
 
   $("filterAll").addEventListener("click", () => setDayFilter("all"));
   $("filterFull").addEventListener("click", () => setDayFilter("full"));
