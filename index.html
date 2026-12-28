@@ -622,8 +622,15 @@
     const typeName = known ? known.name :
                      (r.timeOffType && r.timeOffType.name) || (r.activityCode && r.activityCode.name) ||
                      r.timeOffTypeName || "Unknown type";
-    const start = (r.startDate || "").slice(0, 10);
-    const end = (r.endDate || r.startDate || "").slice(0, 10);
+    // Find the start and end dates, whatever the field is called
+    const dateFields = (predicate) => {
+      const flat = Object.assign({}, r, r.dateRange || {}, r.dates || {});
+      const key = Object.keys(flat).find(k =>
+        predicate(k.toLowerCase()) && /^\d{4}-\d{2}-\d{2}/.test(String(flat[k])));
+      return key ? String(flat[key]).slice(0, 10) : "";
+    };
+    const start = dateFields(k => k.includes("start")) || dateFields(k => k.includes("date"));
+    const end = dateFields(k => k.includes("end")) || start;
     return { id: r.id, start, end, typeId, typeName, status: r.status || "" };
   }
 
@@ -649,15 +656,23 @@
       const data = await apiGet(path);
       const raw = data.entities || data.timeOffRequests || [];
 
+      if (raw.length) console.log("First time off request (raw):", raw[0]);
+
       // Only approved requests are shown
       timeOffRequests = raw
         .map(normalizeRequest)
         .filter(r => /^approved$/i.test(r.status));
+      const undated = timeOffRequests.filter(r => !r.start).length;
       selectedTypeIds = new Set(timeOffRequests.map(r => r.typeId));
       renderLegend();
       renderCalendar();
-      showMessage(timeOffRequests.length + " approved time off requests for " + selectedAgent.name +
-                  " from " + from + " to " + to + ".");
+      let msg = timeOffRequests.length + " approved time off requests for " + selectedAgent.name +
+                " from " + from + " to " + to + ".";
+      if (undated > 0) {
+        msg += " " + undated + " could not be placed on the calendar (no readable dates). " +
+               "Press F12 and check the console for the raw record.";
+      }
+      showMessage(msg, undated > 0);
     } catch (err) {
       showMessage("Could not load time off. " + err.message, true);
       console.error(err);
