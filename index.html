@@ -929,6 +929,15 @@
   }
 
   // ---------- filtering ----------
+  // Number of a request's days that fall inside the selected period
+  function inPeriodDays(r) {
+    let count = 0;
+    for (const d of r.days) {
+      if (d >= periodFrom && d <= periodTo) count++;
+    }
+    return count;
+  }
+
   // One row per request per day, for days inside the selected period
   function periodDayRows() {
     const rows = [];
