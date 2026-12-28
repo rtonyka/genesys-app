@@ -4,34 +4,96 @@
   <meta charset="UTF-8">
   <title>Genesys Cloud Data</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 2rem; color: #222; }
-    button { padding: 0.5rem 1rem; margin: 0 0.5rem 0.5rem 0; cursor: pointer; }
-    button:disabled { opacity: 0.4; cursor: default; }
-    table { border-collapse: collapse; margin-top: 1rem; }
-    th, td { border: 1px solid #ccc; padding: 0.4rem 0.8rem; text-align: left; }
-    th { background: #f2f2f2; }
-    #status { margin: 1rem 0; color: #555; font-weight: bold; }
-    #result { white-space: pre-wrap; }
+    :root {
+      --primary: #1f5fbf;
+      --primary-dark: #174a94;
+      --border: #d9dee7;
+      --muted: #5b6676;
+      --text: #1d2433;
+      --bg: #f5f7fa;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+    header { background: #fff; border-bottom: 1px solid var(--border); padding: 1rem 2rem; }
+    header h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+    main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1.5rem; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+    .card[hidden] { display: none; }
+    .card-title { margin: 0 0 0.75rem 0; font-size: 1rem; font-weight: 600; }
+    .btn { font: inherit; font-size: 0.95rem; padding: 0.55rem 1.1rem; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-secondary { background: #fff; color: var(--primary); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #eef3fb; border-color: var(--primary); }
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .btn-ghost:hover:not(:disabled) { color: var(--text); background: #eef1f5; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--muted); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #b0b8c4; }
+    .status.ok { color: #1f6b3d; }
+    .status.ok .dot { background: #2e9d57; }
+    .muted { color: var(--muted); }
+    .selection { margin-top: 0.9rem; font-size: 0.92rem; }
+    #pickerFilter { width: 100%; font: inherit; font-size: 0.95rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 0.6rem; }
+    #pickerFilter:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+    #pickerList { width: 100%; font: inherit; font-size: 0.95rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem; }
+    #pickerList option { padding: 0.35rem 0.5rem; }
+    .picker-foot { margin-top: 0.6rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .picker-foot .count { flex: 1; font-size: 0.88rem; }
+    #result { font-size: 0.92rem; white-space: pre-wrap; min-height: 2rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
+    th { background: #f0f3f8; font-weight: 600; color: #2d3748; }
+    tr:hover td { background: #fafbfd; }
   </style>
 </head>
 <body>
-  <h2>Genesys Cloud Data</h2>
-  <div id="status">Checking login...</div>
+  <header>
+    <h1>Genesys Cloud Data</h1>
+  </header>
 
-  <button id="loginBtn">1. Log in to Genesys Cloud</button>
-  <button id="logoutBtn">Log out</button>
-  <br>
-  <button class="needLogin" id="meBtn">Show my user</button>
-  <button class="needLogin" id="usersBtn">Load users</button>
-  <button class="needLogin" id="queuesBtn">Load queues</button>
+  <main>
+    <div class="card">
+      <div class="actions">
+        <span id="status" class="status"><span class="dot"></span><span id="statusText">Checking login...</span></span>
+        <span style="flex: 1"></span>
+        <button class="btn btn-primary" id="loginBtn">Log in to Genesys Cloud</button>
+        <button class="btn btn-ghost" id="logoutBtn">Log out</button>
+      </div>
+    </div>
 
-  <div id="result"></div>
+    <div class="card">
+      <h2 class="card-title">Personal Time off</h2>
+      <div class="actions">
+        <button class="btn btn-secondary needLogin" id="buBtn">Business Unit</button>
+        <button class="btn btn-secondary needLogin" id="muBtn">Management Unit</button>
+      </div>
+      <div class="selection muted" id="selection">Business Unit: none &nbsp;|&nbsp; Management Unit: none</div>
+    </div>
+
+    <div class="card" id="pickerCard" hidden>
+      <h2 class="card-title" id="pickerTitle">Select</h2>
+      <input type="search" id="pickerFilter" placeholder="Type to filter by name...">
+      <select id="pickerList" size="10"></select>
+      <div class="picker-foot">
+        <span class="count muted" id="pickerCount"></span>
+        <button class="btn btn-primary" id="pickerConfirm" disabled>Select</button>
+        <button class="btn btn-ghost" id="pickerCancel">Cancel</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="result" class="muted">Log in, then choose Business Unit or Management Unit above.</div>
+    </div>
+  </main>
 
 <script>
   // ============ CONFIG: edit these two lines ============
   const CONFIG = {
-    region: "usw2.pure.cloud",          // your org's region, e.g. mypurecloud.de
-    clientId: "5bcc1357-591f-4aaf-b512-6b7f292787c6"    // public (PKCE) client ID from Genesys
+    region: "usw2.pure.cloud",
+    clientId: "5bcc1357-591f-4aaf-b512-6b7f292787c6"
   };
   // ======================================================
 
@@ -41,6 +103,15 @@
   const REDIRECT_URI = window.location.origin + window.location.pathname;
 
   const $ = id => document.getElementById(id);
+
+  // Selection state
+  let selectedBU = null;   // { id, name }
+  let selectedMU = null;   // { id, name }
+
+  // Picker state
+  let pickerAllItems = [];
+  let visibleItems = [];
+  let pickerOnPick = null;
 
   // ---------- PKCE helpers ----------
   function base64url(bytes) {
@@ -99,13 +170,13 @@
     window.history.replaceState({}, "", REDIRECT_URI);
 
     if (params.has("error")) {
-      $("status").textContent = "Login failed: " + params.get("error");
+      $("statusText").textContent = "Login failed: " + params.get("error");
       return true;
     }
 
     const expectedState = sessionStorage.getItem("oauth_state");
     if (!expectedState || params.get("state") !== expectedState) {
-      $("status").textContent = "Login check failed (state mismatch). Please try again.";
+      $("statusText").textContent = "Login check failed (state mismatch). Please try again.";
       return true;
     }
 
@@ -128,7 +199,7 @@
       sessionStorage.setItem("gc_token", tok.access_token);
       sessionStorage.setItem("gc_expires", String(Date.now() + (tok.expires_in - 60) * 1000));
     } catch (err) {
-      $("status").textContent = "Login failed: " + err.message;
+      $("statusText").textContent = "Login failed: " + err.message;
     } finally {
       sessionStorage.removeItem("pkce_verifier");
       sessionStorage.removeItem("oauth_state");
@@ -140,16 +211,21 @@
     clearSession();
     sessionStorage.removeItem("pkce_verifier");
     sessionStorage.removeItem("oauth_state");
-    $("result").textContent = "";
+    selectedBU = null;
+    selectedMU = null;
+    closePicker();
+    updateSelection();
+    showMessage("Logged out.");
     updateUi();
   }
 
   // ---------- UI ----------
   function updateUi() {
     const loggedIn = !!getToken();
-    $("status").textContent = loggedIn
-      ? "Status: logged in"
-      : "Status: not logged in. Click the Log in button first.";
+    $("statusText").textContent = loggedIn
+      ? "Logged in"
+      : "Not logged in. Click 'Log in to Genesys Cloud' to begin.";
+    $("status").classList.toggle("ok", loggedIn);
     $("loginBtn").disabled = loggedIn;
     document.querySelectorAll(".needLogin").forEach(b => b.disabled = !loggedIn);
   }
@@ -158,46 +234,22 @@
     $("result").textContent = text;
   }
 
-  // Builds the table with textContent so API values are never treated as HTML
-  function showTable(rows, columns) {
-    const result = $("result");
-    result.textContent = "";
-    if (!rows || rows.length === 0) {
-      result.textContent = "No data found.";
-      return;
-    }
-    const table = document.createElement("table");
-    const head = document.createElement("tr");
-    for (const col of columns) {
-      const th = document.createElement("th");
-      th.textContent = col.label;
-      head.appendChild(th);
-    }
-    table.appendChild(head);
-
-    for (const row of rows) {
-      const tr = document.createElement("tr");
-      for (const col of columns) {
-        const td = document.createElement("td");
-        const value = col.get(row);
-        td.textContent = value === undefined || value === null ? "" : String(value);
-        tr.appendChild(td);
-      }
-      table.appendChild(tr);
-    }
-    result.appendChild(table);
+  function updateSelection() {
+    $("selection").textContent =
+      "Business Unit: " + (selectedBU ? selectedBU.name : "none") +
+      "   |   Management Unit: " + (selectedMU ? selectedMU.name : "none");
   }
 
   // ---------- Genesys API calls ----------
-  async function callApi(path) {
+  // Returns parsed JSON, or null after showing an error message
+  async function callApi(pathWithQuery) {
     const token = getToken();
     if (!token) {
       showMessage("Your session has expired. Please log in again.");
       updateUi();
       return null;
     }
-    showMessage("Loading...");
-    const response = await fetch(API_BASE + "/" + path, {
+    const response = await fetch(API_BASE + "/" + pathWithQuery, {
       headers: { Authorization: "Bearer " + token }
     });
     if (response.status === 401) {
@@ -214,41 +266,127 @@
     return JSON.parse(text);
   }
 
-  async function loadMe() {
-    const data = await callApi("users/me");
-    if (data) showMessage(JSON.stringify(data, null, 2));
+  // Reads every page of a Genesys list endpoint and returns all entities
+  async function readAllPages(path, label) {
+    const all = [];
+    let pageNumber = 1;
+    let pageCount = 1;
+    do {
+      const sep = path.includes("?") ? "&" : "?";
+      const data = await callApi(path + sep + "pageSize=100&pageNumber=" + pageNumber);
+      if (!data) return null;
+      all.push(...(data.entities || []));
+      pageCount = data.pageCount || 1;
+      pageNumber++;
+      showMessage("Loading " + label + "... " + all.length + " read so far");
+    } while (pageNumber <= pageCount);
+    return all;
   }
 
-  async function loadUsers() {
-    const data = await callApi("users?pageSize=25");
-    if (!data) return;
-    showTable(data.entities, [
-      { label: "Name",  get: u => u.name },
-      { label: "Email", get: u => u.email },
-      { label: "State", get: u => u.state }
-    ]);
+  const byName = (a, b) => a.name.localeCompare(b.name);
+
+  // ---------- picker (selection list with filter) ----------
+  function openPicker(title, items, onPick) {
+    $("pickerTitle").textContent = title;
+    pickerAllItems = items;
+    pickerOnPick = onPick;
+    $("pickerFilter").value = "";
+    $("pickerCard").hidden = false;
+    renderPicker();
+    $("pickerFilter").focus();
   }
 
-  async function loadQueues() {
-    const data = await callApi("routing/queues?pageSize=25");
-    if (!data) return;
-    showTable(data.entities, [
-      { label: "Name",        get: q => q.name },
-      { label: "Description", get: q => q.description },
-      { label: "Members",     get: q => q.memberCount }
-    ]);
+  function closePicker() {
+    $("pickerCard").hidden = true;
+    pickerOnPick = null;
+    pickerAllItems = [];
+    visibleItems = [];
+  }
+
+  function renderPicker() {
+    const query = $("pickerFilter").value.trim().toLowerCase();
+    visibleItems = pickerAllItems.filter(item => item.name.toLowerCase().includes(query));
+
+    const list = $("pickerList");
+    list.innerHTML = "";
+    for (const item of visibleItems) {
+      const option = document.createElement("option");
+      option.textContent = item.name;
+      list.appendChild(option);
+    }
+    $("pickerCount").textContent =
+      "Showing " + visibleItems.length + " of " + pickerAllItems.length;
+    $("pickerConfirm").disabled = true;
+  }
+
+  function confirmPick() {
+    const item = visibleItems[$("pickerList").selectedIndex];
+    if (!item || !pickerOnPick) return;
+    const onPick = pickerOnPick;
+    closePicker();
+    onPick(item);
+  }
+
+  // ---------- Business Unit and Management Unit ----------
+  async function openBusinessUnits() {
+    const all = await readAllPages("businessunits", "business units");
+    if (!all) return;
+    all.sort(byName);
+    showMessage(all.length + " business units loaded.");
+    openPicker("Select a Business Unit", all, pickBusinessUnit);
+  }
+
+  function pickBusinessUnit(bu) {
+    selectedBU = { id: bu.id, name: bu.name };
+    selectedMU = null;
+    updateSelection();
+    showMessage("Business unit selected: " + bu.name + ". Now choose a management unit.");
+    openManagementUnits();
+  }
+
+  async function openManagementUnits() {
+    if (!selectedBU) {
+      showMessage("Select a Business Unit first.");
+      return;
+    }
+    const all = await readAllPages("workforcemanagement/managementunits", "management units");
+    if (!all) return;
+
+    const mine = all
+      .filter(mu => mu.businessUnit && mu.businessUnit.id === selectedBU.id)
+      .sort(byName);
+
+    if (mine.length === 0) {
+      showMessage("No management units found in " + selectedBU.name + ".");
+      return;
+    }
+    showMessage(mine.length + " management units in " + selectedBU.name + ".");
+    openPicker("Select a Management Unit in " + selectedBU.name, mine, pickManagementUnit);
+  }
+
+  function pickManagementUnit(mu) {
+    selectedMU = { id: mu.id, name: mu.name };
+    updateSelection();
+    showMessage("Management unit selected: " + mu.name);
   }
 
   // ---------- wire up buttons ----------
   $("loginBtn").addEventListener("click", startLogin);
   $("logoutBtn").addEventListener("click", logout);
-  $("meBtn").addEventListener("click", loadMe);
-  $("usersBtn").addEventListener("click", loadUsers);
-  $("queuesBtn").addEventListener("click", loadQueues);
+  $("buBtn").addEventListener("click", openBusinessUnits);
+  $("muBtn").addEventListener("click", openManagementUnits);
+  $("pickerFilter").addEventListener("input", renderPicker);
+  $("pickerList").addEventListener("change", () => {
+    $("pickerConfirm").disabled = $("pickerList").selectedIndex < 0;
+  });
+  $("pickerList").addEventListener("dblclick", confirmPick);
+  $("pickerConfirm").addEventListener("click", confirmPick);
+  $("pickerCancel").addEventListener("click", closePicker);
 
   // ---------- start ----------
   (async () => {
     await handleCallback();
+    updateSelection();
     updateUi();
   })();
 </script>
