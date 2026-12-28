@@ -2,167 +2,235 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Time Off Management calendar</title>
   <style>
     :root {
-      --primary: #1f5fbf;
-      --primary-dark: #174a94;
-      --border: #d9dee7;
-      --muted: #5b6676;
-      --text: #1d2433;
-      --bg: #f5f7fa;
+      --navy: #0e1a36;
+      --navy2: #1d3166;
+      --orange: #ff4f1f;
+      --orange2: #ff7a3d;
+      --bg: #f3f5fa;
+      --line: #e1e7f1;
+      --text: #18223a;
+      --muted: #66728a;
+      --soft: #f6f8fc;
       --error: #b42318;
     }
     * { box-sizing: border-box; }
-    body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); color-scheme: light; }
-    header { background: #fff; border-bottom: 1px solid var(--border); padding: 1rem 2rem; }
-    header h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
-    main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1.5rem; }
-    .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
-    .card[hidden] { display: none; }
-    .card-title { margin: 0 0 0.75rem 0; font-size: 1rem; font-weight: 600; }
-    .btn { font: inherit; font-size: 0.95rem; padding: 0.55rem 1.1rem; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }
-    .btn-primary { background: linear-gradient(135deg, #2a6fd6 0%, #1f4fa6 100%); color: #fff; box-shadow: 0 2px 6px rgba(31, 95, 191, 0.25); transition: transform 0.15s, box-shadow 0.2s; }
-    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(31, 95, 191, 0.35); }
-    .btn-secondary { background: linear-gradient(135deg, #ffffff 0%, #f2f6ff 100%); color: var(--primary); border: 1px solid #c9d7f2; font-weight: 500; box-shadow: 0 1px 2px rgba(31, 95, 191, 0.08); transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
-    .btn-secondary:hover:not(:disabled) { background: linear-gradient(135deg, #eaf1ff 0%, #dce8ff 100%); border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(31, 95, 191, 0.18); }
-    .btn-secondary:active:not(:disabled) { transform: translateY(0); }
-    .btn-secondary.active { background: linear-gradient(135deg, #2a6fd6 0%, #1f4fa6 100%); color: #fff; border-color: #1f4fa6; box-shadow: 0 6px 14px rgba(31, 95, 191, 0.35); }
-    .btn-export { background: linear-gradient(135deg, #22a06b 0%, #15805a 100%); color: #fff; box-shadow: 0 2px 6px rgba(21, 128, 90, 0.25); transition: transform 0.15s, box-shadow 0.2s; }
-    .btn-export:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(21, 128, 90, 0.35); }
-    .btn-ghost { background: transparent; color: var(--muted); }
-    .btn-ghost:hover:not(:disabled) { color: var(--text); background: #eef1f5; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--muted); }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: #b0b8c4; }
-    .status.ok { color: #1f6b3d; }
-    .status.ok .dot { background: #2e9d57; }
-    .muted { color: var(--muted); }
-    .selection { margin-top: 0.9rem; font-size: 0.92rem; }
-    .error { color: var(--error) !important; }
+    body { margin: 0; font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; background: var(--bg); color: var(--text); color-scheme: light; }
+    [hidden] { display: none !important; }
 
-    /* Picker */
-    #pickerFilter { width: 100%; font: inherit; font-size: 0.95rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 0.6rem; }
-    #pickerFilter:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
-    #pickerFilter:disabled { background: #f3f4f6; }
-    #pickerList { width: 100%; font: inherit; font-size: 0.95rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem; color: #1d2433; background: #ffffff; color-scheme: light; }
-    #pickerList option { padding: 0.35rem 0.5rem; color: #1d2433; background: #ffffff; }
-    #pickerList option:checked { background: #1f5fbf; color: #ffffff; }
-    .picker-foot { margin-top: 0.6rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .picker-foot .count { flex: 1; font-size: 0.88rem; }
+    /* Top bar */
+    .topbar { position: relative; background: linear-gradient(120deg, var(--navy) 0%, var(--navy2) 100%); color: #fff; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; box-shadow: 0 4px 16px rgba(14, 26, 54, 0.25); }
+    .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--orange), var(--orange2)); }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--orange2), var(--orange)); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(255, 79, 31, 0.35); }
+    .brand-title { font-size: 1.15rem; font-weight: 600; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 0.8rem; opacity: 0.75; margin-top: 2px; display: flex; align-items: center; gap: 8px; }
+    .ai-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25); padding: 2px 8px; border-radius: 999px; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.1); padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #8a96b3; }
+    .status-pill.ok .dot { background: #33d08a; }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; max-width: 1480px; margin: 20px auto; padding: 0 20px; align-items: start; }
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(14, 26, 54, 0.04); }
+    .panel-title { margin: 0 0 12px 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+
+    /* Buttons */
+    .btn { font: inherit; font-size: 0.92rem; font-weight: 500; padding: 0.55rem 1.05rem; border-radius: 9px; border: 1px solid transparent; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    .btn-accent { background: linear-gradient(135deg, var(--orange2), var(--orange)); color: #fff; box-shadow: 0 4px 12px rgba(255, 79, 31, 0.28); }
+    .btn-accent:hover:not(:disabled) { box-shadow: 0 8px 18px rgba(255, 79, 31, 0.38); }
+    .btn-primary { background: linear-gradient(135deg, #2b4a9c, var(--navy2)); color: #fff; box-shadow: 0 4px 12px rgba(29, 49, 102, 0.25); }
+    .btn-outline { background: #fff; color: var(--navy2); border-color: #c5cee0; }
+    .btn-outline:hover:not(:disabled) { border-color: var(--navy2); background: #f5f8ff; }
+    .btn-light { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+    .btn-light:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+    .btn-text { background: transparent; color: var(--muted); }
+    .btn-text:hover:not(:disabled) { color: var(--text); background: #eef1f7; }
+    .wide { width: 100%; }
+
+    /* Step selectors */
+    .step { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; margin-bottom: 8px; cursor: pointer; font: inherit; text-align: left; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+    .step:hover:not(:disabled) { border-color: var(--navy2); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(14, 26, 54, 0.08); }
+    .step:disabled { opacity: 0.5; cursor: not-allowed; }
+    .step-label { font-weight: 600; color: var(--navy); font-size: 0.92rem; }
+    .step-value { font-size: 0.82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+    .step-value.set { color: #fff; background: var(--navy2); padding: 3px 10px; border-radius: 999px; }
 
     /* Period */
-    .period { align-items: flex-end; margin-top: 0.9rem; }
-    .period label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); gap: 0.25rem; }
-    .period input[type="date"] { font: inherit; font-size: 0.95rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: #fff; }
-    .period input[type="date"]:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+    .year-stack { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .year-stack .btn { padding: 0.45rem 0.4rem; font-size: 0.8rem; background: #fff; color: var(--navy2); border-color: #d5dcea; }
+    .year-stack .btn.active { background: linear-gradient(135deg, #2b4a9c, var(--navy2)); color: #fff; border-color: var(--navy2); }
+    .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .date-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+    .date-row input[type="date"] { font: inherit; font-size: 0.9rem; padding: 0.45rem 0.55rem; border: 1px solid #cdd5e4; border-radius: 9px; color: var(--text); background: #fff; width: 100%; }
+    .date-row input[type="date"]:focus { outline: 2px solid var(--orange); outline-offset: 0; border-color: var(--orange); }
 
-    /* Day type filter */
-    .day-filter { margin-top: 0.9rem; }
-    .day-filter .label { font-size: 0.85rem; color: var(--muted); margin-right: 0.25rem; }
+    /* Export */
+    .export-item { border: 1px solid var(--line); border-radius: 11px; padding: 13px; margin-bottom: 12px; background: var(--soft); }
+    .export-item:last-child { margin-bottom: 0; }
+    .export-item h3 { margin: 0 0 6px 0; font-size: 0.95rem; color: var(--navy); }
+    .hint { margin: 0 0 11px 0; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
 
-    /* Summary */
-    .summary { margin: 0.9rem 0 0 0; font-size: 0.9rem; color: var(--muted); }
-
-    /* Legend */
-    .legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
-    .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.88rem; cursor: pointer; user-select: none; background: #fff; transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s; }
-    .legend-item:hover { border-color: var(--primary); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(31, 95, 191, 0.15); }
+    /* Content */
+    .calendar-panel { padding: 20px 22px; min-height: 400px; }
+    .cal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .cal-title { margin: 0; font-size: 1.2rem; font-weight: 650; color: var(--navy); }
+    .cal-sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .seg { display: inline-flex; background: #eef2fa; border-radius: 11px; padding: 4px; gap: 4px; }
+    .seg button { border: 0; background: transparent; padding: 7px 13px; border-radius: 8px; font: inherit; font-size: 0.85rem; color: var(--navy2); cursor: pointer; }
+    .seg button.active { background: var(--navy2); color: #fff; box-shadow: 0 2px 6px rgba(14, 26, 54, 0.2); }
+    .insights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 10px 0; }
+    .insight { background: var(--soft); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; }
+    .insight .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+    .insight .v { font-size: 1.05rem; font-weight: 650; color: var(--navy); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px 0; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 0.85rem; cursor: pointer; user-select: none; background: #fff; transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s; }
+    .legend-item:hover { border-color: var(--navy2); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(14, 26, 54, 0.1); }
     .legend-item input { margin: 0; cursor: pointer; }
-    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
     .legend-item.all { font-weight: 600; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .placeholder { color: var(--muted); padding: 60px 0; text-align: center; font-size: 0.95rem; }
 
     /* Year calendar */
-    .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.9rem; }
-    .month h3 { margin: 0 0 0.3rem 0; font-size: 0.88rem; font-weight: 600; }
-    .grid { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #fff; }
-    .dow { background: #f0f3f8; font-size: 0.65rem; font-weight: 600; color: #2d3748; padding: 0.2rem 0; text-align: center; border-bottom: 1px solid var(--border); }
-    .day { min-height: 38px; padding: 0.15rem 0.2rem; border-top: 1px solid var(--border); border-left: 1px solid var(--border); font-size: 0.7rem; background: #fff; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; }
+    .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+    .month h3 { margin: 0 0 6px 0; font-size: 0.92rem; font-weight: 650; color: var(--navy); }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+    .dow { background: #f4f6fb; font-size: 0.68rem; font-weight: 600; color: var(--muted); padding: 6px 0; text-align: center; }
+    .day { min-height: 56px; padding: 5px 4px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: #fff; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; }
     .day:nth-child(7n+1) { border-left: none; }
-    .day.out { background: #fafbfc; }
-    .num { font-weight: 600; line-height: 1.2; min-width: 1.1rem; text-align: center; border-radius: 999px; padding: 0 0.15rem; }
-    .day.today .num { background: var(--primary); color: #fff; }
-    .bars { display: flex; flex-direction: column; gap: 1px; width: 100%; }
-    .bar { height: 4px; border-radius: 2px; }
+    .day.out { background: #fafbfd; }
+    .num { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 600; font-size: 0.75rem; }
+    .day.today .num { background: var(--orange); color: #fff; }
+    .bars { width: 100%; display: flex; flex-direction: column; gap: 2px; }
+    .bar { height: 6px; border-radius: 3px; }
     .bar.partial { height: 0; background: none; border-top: 3px dotted; border-radius: 0; margin: 1px 0; }
 
-    #result { font-size: 0.92rem; white-space: pre-wrap; min-height: 2rem; }
+    /* Status bar */
+    .statusbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3); font-size: 0.88rem; max-width: min(860px, 92vw); z-index: 40; }
+    .statusbar.error { background: var(--error); }
+
+    /* Picker modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(14, 26, 54, 0.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .modal { background: #fff; border-radius: 16px; width: min(560px, 100%); padding: 22px 24px; box-shadow: 0 30px 60px rgba(14, 26, 54, 0.35); }
+    .modal h2 { margin: 0 0 12px 0; font-size: 1.05rem; color: var(--navy); }
+    #pickerFilter { width: 100%; font: inherit; font-size: 0.95rem; padding: 0.6rem 0.8rem; border: 1px solid #cdd5e4; border-radius: 10px; margin-bottom: 10px; }
+    #pickerFilter:focus { outline: 2px solid var(--orange); outline-offset: 0; border-color: var(--orange); }
+    #pickerFilter:disabled { background: #f3f4f6; }
+    #pickerList { width: 100%; font: inherit; font-size: 0.95rem; border: 1px solid #cdd5e4; border-radius: 10px; padding: 4px; color: #1d2433; background: #fff; color-scheme: light; }
+    #pickerList option { padding: 6px 8px; color: #1d2433; background: #fff; }
+    #pickerList option:checked { background: var(--navy2); color: #fff; }
+    .modal-foot { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .modal-foot .count { flex: 1; font-size: 0.85rem; color: var(--muted); }
+    .error-text { color: var(--error) !important; }
+
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 1fr; }
+      .insights { grid-template-columns: repeat(2, 1fr); }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Time Off Management calendar</h1>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8 14l2.5 2.5L16 12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Time Off Management calendar</div>
+        <div class="brand-sub">Workforce planning <span class="ai-badge">&#10022; AI-assisted insights</span></div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span id="status" class="status-pill"><span class="dot"></span><span id="statusText">Checking login...</span></span>
+      <button class="btn btn-accent" id="loginBtn">Log in to Genesys Cloud</button>
+      <button class="btn btn-light" id="logoutBtn">Log out</button>
+    </div>
   </header>
 
-  <main>
-    <div class="card">
-      <div class="actions">
-        <span id="status" class="status"><span class="dot"></span><span id="statusText">Checking login...</span></span>
-        <span style="flex: 1"></span>
-        <button class="btn btn-primary" id="loginBtn">Log in to Genesys Cloud</button>
-        <button class="btn btn-ghost" id="logoutBtn">Log out</button>
-      </div>
-    </div>
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <h2 class="panel-title">1 &middot; Organisation</h2>
+        <button class="step" id="buBtn"><span class="step-label">Business Unit</span><span class="step-value" id="buValue">Not selected</span></button>
+        <button class="step" id="muBtn"><span class="step-label">Management Unit</span><span class="step-value" id="muValue">Not selected</span></button>
+        <button class="step" id="agentBtn"><span class="step-label">Agent</span><span class="step-value" id="agentValue">Not selected</span></button>
+      </section>
 
-    <div class="card">
-      <h2 class="card-title">Personal Time off</h2>
-      <div class="actions">
-        <button class="btn btn-secondary needLogin" id="buBtn">Business Unit</button>
-        <button class="btn btn-secondary needLogin" id="muBtn">Management Unit</button>
-        <button class="btn btn-secondary needLogin" id="agentBtn">Agent</button>
-      </div>
-      <div class="selection muted" id="selection">Business Unit: none &nbsp;|&nbsp; Management Unit: none &nbsp;|&nbsp; Agent: none</div>
-    </div>
+      <section class="panel">
+        <h2 class="panel-title">2 &middot; Period</h2>
+        <div class="year-stack">
+          <button class="btn" id="prevYearBtn">Previous</button>
+          <button class="btn" id="curYearBtn">Current</button>
+          <button class="btn" id="nextYearBtn">Next</button>
+        </div>
+        <div class="date-row">
+          <label>From <input type="date" id="fromDate"></label>
+          <label>To <input type="date" id="toDate"></label>
+        </div>
+        <button class="btn btn-primary wide" id="loadTimeOffBtn">Apply period</button>
+      </section>
 
-    <div class="card" id="pickerCard" hidden>
-      <h2 class="card-title" id="pickerTitle">Select</h2>
+      <section class="panel">
+        <h2 class="panel-title">3 &middot; Export</h2>
+        <div class="export-item">
+          <h3>Agent time off</h3>
+          <p class="hint">This exports all Time Off requests for selected period and selected agent.</p>
+          <button class="btn btn-outline wide" id="exportBtn">Export CSV</button>
+        </div>
+        <div class="export-item">
+          <h3>Management Unit time off</h3>
+          <p class="hint">This exports all Time Off requests for all agents in the selected Management Unit for the selected period.</p>
+          <button class="btn btn-outline wide" id="exportMuBtn">Export Management Unit (CSV)</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="content">
+      <div class="panel calendar-panel">
+        <div class="cal-header">
+          <div>
+            <h2 class="cal-title">Time off calendar</h2>
+            <div class="cal-sub" id="calSubtitle">Select an agent to view time off.</div>
+          </div>
+          <div class="seg" role="group" aria-label="Day type">
+            <button id="filterAll" data-filter="all">All approved</button>
+            <button id="filterFull" data-filter="full">Full day</button>
+            <button id="filterPartial" data-filter="partial">Partial day</button>
+          </div>
+        </div>
+
+        <div class="insights" id="insights" hidden></div>
+        <div class="summary" id="summary" hidden></div>
+        <div class="legend" id="legend"></div>
+        <div id="calendar"><div class="placeholder">Log in, then choose a Business Unit, Management Unit and Agent.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="statusbar" id="result">Log in, then choose a Business Unit, Management Unit and Agent.</div>
+
+  <div class="modal-backdrop" id="pickerModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+      <h2 id="pickerTitle">Select</h2>
       <input type="search" id="pickerFilter" placeholder="Type to filter by name...">
       <select id="pickerList" size="10"></select>
-      <div class="picker-foot">
-        <span class="count muted" id="pickerCount"></span>
-        <button class="btn btn-primary" id="pickerConfirm" disabled>Select</button>
-        <button class="btn btn-ghost" id="pickerCancel">Cancel</button>
+      <div class="modal-foot">
+        <span class="count" id="pickerCount"></span>
+        <button class="btn btn-text" id="pickerCancel">Cancel</button>
+        <button class="btn btn-accent" id="pickerConfirm" disabled>Select</button>
       </div>
     </div>
-
-    <div class="card" id="timeoffCard" hidden>
-      <h2 class="card-title">Time off for <span id="toAgentName"></span></h2>
-
-      <div class="actions">
-        <button class="btn btn-secondary needLogin" id="prevYearBtn">Previous year</button>
-        <button class="btn btn-secondary needLogin" id="curYearBtn">Current year</button>
-        <button class="btn btn-secondary needLogin" id="nextYearBtn">Next year</button>
-      </div>
-
-      <div class="actions period">
-        <label>From
-          <input type="date" id="fromDate">
-        </label>
-        <label>To
-          <input type="date" id="toDate">
-        </label>
-        <button class="btn btn-primary" id="loadTimeOffBtn">Show time off</button>
-        <button class="btn btn-export" id="exportBtn">Export CSV</button>
-      </div>
-
-      <div class="actions day-filter">
-        <span class="label">Show:</span>
-        <button class="btn btn-secondary" id="filterAll" data-filter="all">All approved</button>
-        <button class="btn btn-secondary" id="filterFull" data-filter="full">Full day</button>
-        <button class="btn btn-secondary" id="filterPartial" data-filter="partial">Partial day</button>
-      </div>
-
-      <div class="summary" id="summary"></div>
-      <div class="legend" id="legend"></div>
-      <div id="calendar"></div>
-    </div>
-
-    <div class="card">
-      <div id="result" class="muted">Log in, then choose Business Unit, Management Unit and Agent.</div>
-    </div>
-  </main>
+  </div>
 
 <script>
   // ============ CONFIG: edit these two lines ============
@@ -182,6 +250,11 @@
   // Colours used for time off types in the legend and calendar
   const PALETTE = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#db2777", "#0891b2",
                    "#ca8a04", "#dc2626", "#4f46e5", "#65a30d", "#0d9488", "#be123c"];
+
+  const CSV_HEADER = [
+    "Agent Name", "Activity Code", "Date", "Full or Partial Day", "Paid or Unpaid",
+    "Status", "Start Time", "End Time", "Duration (min)", "Payable (min)", "Comment", "Approved By"
+  ];
 
   // Selection state
   let selectedBU = null;     // { id, name }
@@ -304,24 +377,36 @@
     clearSession();
     sessionStorage.removeItem("pkce_verifier");
     sessionStorage.removeItem("oauth_state");
-    resetAgentAndTimeOff();
     selectedBU = null;
     selectedMU = null;
+    resetAgentAndTimeOff();
     closePicker();
-    updateSelection();
     showMessage("Logged out.");
     updateUi();
   }
 
-  // ---------- UI ----------
+  // ---------- UI state ----------
   function updateUi() {
     const loggedIn = !!getToken();
-    $("statusText").textContent = loggedIn
-      ? "Logged in"
-      : "Not logged in. Click 'Log in to Genesys Cloud' to begin.";
+    $("statusText").textContent = loggedIn ? "Logged in" : "Not logged in";
     $("status").classList.toggle("ok", loggedIn);
-    $("loginBtn").disabled = loggedIn;
-    document.querySelectorAll(".needLogin").forEach(b => b.disabled = !loggedIn);
+    $("loginBtn").hidden = loggedIn;
+    $("logoutBtn").hidden = !loggedIn;
+    updateButtons();
+  }
+
+  // Enables each button only when the step before it is complete
+  function updateButtons() {
+    const loggedIn = !!getToken();
+    $("buBtn").disabled = !loggedIn;
+    $("muBtn").disabled = !loggedIn || !selectedBU;
+    $("agentBtn").disabled = !loggedIn || !selectedMU;
+    $("loadTimeOffBtn").disabled = !loggedIn;
+    $("prevYearBtn").disabled = !loggedIn;
+    $("curYearBtn").disabled = !loggedIn;
+    $("nextYearBtn").disabled = !loggedIn;
+    $("exportBtn").disabled = !loggedIn || !selectedAgent;
+    $("exportMuBtn").disabled = !loggedIn || !selectedMU;
   }
 
   function showMessage(text, isError) {
@@ -331,10 +416,19 @@
   }
 
   function updateSelection() {
-    $("selection").textContent =
-      "Business Unit: " + (selectedBU ? selectedBU.name : "none") +
-      "   |   Management Unit: " + (selectedMU ? selectedMU.name : "none") +
-      "   |   Agent: " + (selectedAgent ? selectedAgent.name : "none");
+    const set = (valueId, value) => {
+      const node = $(valueId);
+      node.textContent = value || "Not selected";
+      node.classList.toggle("set", !!value);
+    };
+    set("buValue", selectedBU && selectedBU.name);
+    set("muValue", selectedMU && selectedMU.name);
+    set("agentValue", selectedAgent && selectedAgent.name);
+
+    $("calSubtitle").textContent = selectedAgent
+      ? selectedAgent.name + "  \u00b7  " + (periodFrom || "") + " to " + (periodTo || "")
+      : "Select an agent to view time off.";
+    updateButtons();
   }
 
   // ---------- Genesys API calls ----------
@@ -423,15 +517,15 @@
 
   const byName = (a, b) => labelOf(a).localeCompare(labelOf(b));
 
-  // ---------- picker (selection list with filter and loading status) ----------
+  // ---------- picker (selection dialog with filter and loading status) ----------
   function setPickerStatus(text, isError) {
     const el = $("pickerCount");
     el.textContent = text;
-    el.classList.toggle("error", !!isError);
+    el.classList.toggle("error-text", !!isError);
   }
 
   function closePicker() {
-    $("pickerCard").hidden = true;
+    $("pickerModal").hidden = true;
     pickerOnPick = null;
     pickerAllItems = [];
     visibleItems = [];
@@ -462,8 +556,8 @@
     onPick(item);
   }
 
-  // Opens the picker straight away, shows "Retrieving ..." while the data loads,
-  // then fills the list. Errors are shown inside the picker so they are not missed.
+  // Opens the dialog straight away, shows "Retrieving ..." while the data loads,
+  // then fills the list. Errors are shown inside the dialog so they are not missed.
   async function openList(title, label, fetchItems, onPick, emptyText) {
     pickerLoading = true;
     pickerOnPick = onPick;
@@ -475,8 +569,7 @@
     $("pickerFilter").disabled = true;
     $("pickerList").innerHTML = "";
     $("pickerConfirm").disabled = true;
-    $("pickerCard").hidden = false;
-    $("pickerCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("pickerModal").hidden = false;
 
     setPickerStatus("Retrieving " + label + "...", false);
     showMessage("Retrieving " + label + "...");
@@ -513,10 +606,11 @@
     allRequests = [];
     allApproved = [];
     selectedTypeIds = new Set();
-    $("timeoffCard").hidden = true;
     $("legend").innerHTML = "";
-    $("calendar").innerHTML = "";
-    $("summary").textContent = "";
+    $("summary").hidden = true;
+    $("insights").hidden = true;
+    renderCalendar();
+    updateSelection();
   }
 
   function openBusinessUnits() {
@@ -533,9 +627,7 @@
     selectedBU = { id: bu.id, name: bu.name };
     selectedMU = null;
     resetAgentAndTimeOff();
-    updateSelection();
     showMessage("Business unit selected: " + bu.name + ". Now choose a management unit.");
-    openManagementUnits();
   }
 
   function openManagementUnits() {
@@ -559,13 +651,12 @@
   function pickManagementUnit(mu) {
     selectedMU = { id: mu.id, name: mu.name };
     resetAgentAndTimeOff();
-    updateSelection();
-    showMessage("Management unit selected: " + mu.name);
+    showMessage("Management unit selected: " + mu.name + ". Now choose an agent.");
   }
 
   function openAgents() {
     if (!selectedBU || !selectedMU) {
-      showMessage("Select a Business Unit and a Management Unit first.");
+      showMessage("Select a Business Unit and a Management Unit first.", true);
       return;
     }
     const mu = selectedMU;
@@ -590,10 +681,6 @@
   function pickAgent(agent) {
     selectedAgent = { id: agent.id, name: labelOf(agent) };
     updateSelection();
-    $("toAgentName").textContent = selectedAgent.name;
-    $("timeoffCard").hidden = false;
-    setYear(new Date().getFullYear(), false);   // default: whole current year
-    $("timeoffCard").scrollIntoView({ behavior: "smooth", block: "start" });
     loadTimeOff();
   }
 
@@ -601,6 +688,8 @@
   const pad = n => String(n).padStart(2, "0");
   const keyOf = (y, m, d) => y + "-" + pad(m + 1) + "-" + pad(d);   // m is 0-based
   const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+                  "August", "September", "October", "November", "December"];
 
   function todayKey() {
     const t = new Date();
@@ -644,12 +733,20 @@
     return keyOf(d.getFullYear(), d.getMonth(), d.getDate()) + " " + localTime(iso);
   }
 
-  // ---------- year buttons and period ----------
-  function setYear(year, load) {
+  // Reads the From and To boxes. Returns null (and shows a message) if they are not valid.
+  function readPeriod() {
+    const from = $("fromDate").value;
+    const to = $("toDate").value;
+    if (!from || !to) { showMessage("Choose a From and To date.", true); return null; }
+    if (from > to) { showMessage("The From date must be before the To date.", true); return null; }
+    return { from, to };
+  }
+
+  // ---------- period ----------
+  function setYear(year) {
     $("fromDate").value = year + "-01-01";
     $("toDate").value = year + "-12-31";
     updateYearButtons();
-    if (load) loadTimeOff();
   }
 
   function updateYearButtons() {
@@ -664,9 +761,25 @@
 
   function setYearButtonLabels() {
     const now = new Date().getFullYear();
-    $("prevYearBtn").textContent = "Previous year (" + (now - 1) + ")";
-    $("curYearBtn").textContent = "Current year (" + now + ")";
-    $("nextYearBtn").textContent = "Next year (" + (now + 1) + ")";
+    $("prevYearBtn").textContent = now - 1;
+    $("curYearBtn").textContent = now;
+    $("nextYearBtn").textContent = now + 1;
+  }
+
+  // Applies the From and To dates and reloads the agent's time off, if an agent is selected
+  function applyPeriod() {
+    const period = readPeriod();
+    if (!period) return;
+    periodFrom = period.from;
+    periodTo = period.to;
+    updateYearButtons();
+    if (selectedAgent) {
+      loadTimeOff();
+    } else {
+      updateSelection();
+      renderCalendar();
+      showMessage("Period set to " + periodFrom + " to " + periodTo + ". Choose an agent to view time off.");
+    }
   }
 
   // ---------- Time Off Type codes (activity codes of category Time Off Type) ----------
@@ -690,7 +803,7 @@
 
   // ---------- Reading Time off requests ----------
 
-  // Reads all time off requests for the agent. Tries without date limits first,
+  // Reads all time off requests for one agent. Tries without date limits first,
   // because the endpoint then returns everything; falls back to the period if needed.
   async function fetchAllTimeOffRequests(base, from, to) {
     const out = [];
@@ -775,13 +888,11 @@
 
   async function loadTimeOff() {
     if (!selectedAgent) return;
-    const from = $("fromDate").value;
-    const to = $("toDate").value;
-    if (!from || !to) { showMessage("Choose a From and To date.", true); return; }
-    if (from > to) { showMessage("The From date must be before the To date.", true); return; }
+    const period = readPeriod();
+    if (!period) return;
 
-    periodFrom = from;
-    periodTo = to;
+    periodFrom = period.from;
+    periodTo = period.to;
     updateYearButtons();
     $("loadTimeOffBtn").disabled = true;
     try {
@@ -790,7 +901,7 @@
 
       const base = "workforcemanagement/managementunits/" + selectedMU.id +
                    "/users/" + selectedAgent.id + "/timeoffrequests";
-      const raw = await fetchAllTimeOffRequests(base, from, to);
+      const raw = await fetchAllTimeOffRequests(base, periodFrom, periodTo);
 
       if (raw.length) console.log("First time off request (raw):", raw[0]);
 
@@ -798,6 +909,7 @@
       allApproved = allRequests.filter(r => /^approved$/i.test(r.status));
       selectedTypeIds = new Set(visibleRequests().map(r => r.typeId));
 
+      updateSelection();
       renderFilters();
       renderLegend();
       renderCalendar();
@@ -812,7 +924,7 @@
       showMessage("Could not load time off. " + err.message, true);
       console.error(err);
     } finally {
-      $("loadTimeOffBtn").disabled = false;
+      $("loadTimeOffBtn").disabled = !getToken();
     }
   }
 
@@ -844,6 +956,20 @@
     renderCalendar();
   }
 
+  function insightCard(label, value) {
+    const card = document.createElement("div");
+    card.className = "insight";
+    const k = document.createElement("div");
+    k.className = "k";
+    k.textContent = label;
+    const v = document.createElement("div");
+    v.className = "v";
+    v.textContent = value;
+    card.appendChild(k);
+    card.appendChild(v);
+    return card;
+  }
+
   function renderFilters() {
     const inPeriod = allApproved.filter(r => inPeriodDays(r) > 0);
     const full = inPeriod.filter(r => !r.partial).length;
@@ -857,10 +983,38 @@
     $("filterFull").classList.toggle("active", dayFilter === "full");
     $("filterPartial").classList.toggle("active", dayFilter === "partial");
 
-    $("summary").textContent =
-      "Between " + periodFrom + " and " + periodTo + ": approved requests " + inPeriod.length +
-      ", full day " + full + ", partial day " + partial +
-      ", spanning more than one day " + multi + ".";
+    // Insights from the data already read: days off, top type, busiest month
+    const dayCount = new Set();
+    const typeDays = new Map();
+    const monthDays = new Map();
+    for (const r of inPeriod) {
+      for (const d of r.days) {
+        if (d < periodFrom || d > periodTo) continue;
+        dayCount.add(d);
+        typeDays.set(r.typeName, (typeDays.get(r.typeName) || 0) + 1);
+        const month = d.slice(0, 7);
+        monthDays.set(month, (monthDays.get(month) || 0) + 1);
+      }
+    }
+    const topType = [...typeDays.entries()].sort((a, b) => b[1] - a[1])[0];
+    const topMonth = [...monthDays.entries()].sort((a, b) => b[1] - a[1])[0];
+    const monthLabel = topMonth
+      ? MONTHS[Number(topMonth[0].slice(5, 7)) - 1] + " " + topMonth[0].slice(0, 4)
+      : "-";
+
+    const insights = $("insights");
+    insights.innerHTML = "";
+    insights.appendChild(insightCard("Days off", dayCount.size));
+    insights.appendChild(insightCard("Requests", inPeriod.length));
+    insights.appendChild(insightCard("Top type", topType ? topType[0] : "-"));
+    insights.appendChild(insightCard("Busiest month", monthLabel));
+    insights.hidden = false;
+
+    const summary = $("summary");
+    summary.textContent =
+      "Between " + periodFrom + " and " + periodTo + ": " + full + " full day, " +
+      partial + " partial day, " + multi + " spanning more than one day.";
+    summary.hidden = false;
   }
 
   // ---------- legend ----------
@@ -878,7 +1032,7 @@
     if (counts.size === 0) {
       const none = document.createElement("span");
       none.className = "muted";
-      none.textContent = "No approved time off in this period for this filter.";
+      none.textContent = selectedAgent ? "No approved time off in this period for this filter." : "";
       legend.appendChild(none);
       return;
     }
@@ -934,6 +1088,10 @@
   function renderCalendar() {
     const cal = $("calendar");
     cal.innerHTML = "";
+    if (!selectedAgent) {
+      cal.appendChild(el("div", "placeholder", "Select an agent to see their time off calendar."));
+      return;
+    }
     if (!periodFrom || !periodTo) return;
 
     const from = parseDateInput(periodFrom);
@@ -958,7 +1116,7 @@
 
   function buildMonth(year, month, showYear) {
     const wrap = el("div", "month");
-    const monthName = new Date(year, month, 1).toLocaleDateString(undefined, { month: "long" });
+    const monthName = MONTHS[month];
     wrap.appendChild(el("h3", null, showYear ? monthName + " " + year : monthName));
 
     const grid = el("div", "grid");
@@ -1000,7 +1158,7 @@
         });
         cell.appendChild(bars);
 
-        // Hover over the day to see everyone's time off type and dates
+        // Hover over the day to see the time off types and dates
         cell.title = events.map(r => r.typeName + " (" + r.start + " to " + r.end + ")" +
                                      (r.partial ? " - partial day" : " - full day")).join("\n");
       }
@@ -1017,11 +1175,6 @@
   }
 
   // ---------- CSV export ----------
-  const CSV_HEADER = [
-    "Agent Name", "Agent ID", "Activity Code", "Activity Code ID", "Date",
-    "Full or Partial Day", "Paid or Unpaid", "Status", "Start Time", "End Time",
-    "Duration (min)", "Payable (min)", "Comment", "Approved By", "Approved On"
-  ];
 
   // Quotes a CSV value when it contains a comma, quote or line break
   function csvCell(value) {
@@ -1029,15 +1182,13 @@
     return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
-  async function buildCsvRows(from, to) {
+  // One row per request per day, for one agent, for days inside the period. All statuses.
+  async function buildRows(agentName, requests, from, to) {
     const rows = [];
-    // Every request, all statuses, one row per day inside the period
-    const requests = allRequests.filter(r => r.entries.some(e => e.date >= from && e.date <= to));
-
     for (const r of requests) {
+      if (!r.entries.some(e => e.date >= from && e.date <= to)) continue;
       const approved = /^approved$/i.test(r.status);
       const approvedBy = approved ? await resolveUserName(r.approvedById) : "";
-      const approvedOn = approved && r.reviewedDate ? localDateTime(r.reviewedDate) : "";
 
       for (const e of r.entries) {
         if (e.date < from || e.date > to) continue;
@@ -1048,10 +1199,8 @@
           : "";
 
         rows.push([
-          selectedAgent.name,
-          selectedAgent.id,
+          agentName,
           r.typeName,
-          r.typeId,
           e.date,
           r.partial ? "Partial" : "Full",
           r.paid ? "Paid" : "Unpaid",
@@ -1061,13 +1210,11 @@
           e.durationMin === null ? "" : e.durationMin,
           e.payableMin === null ? "" : e.payableMin,
           r.notes,
-          approvedBy,
-          approvedOn
+          approvedBy
         ]);
       }
     }
-
-    rows.sort((a, b) => a[4].localeCompare(b[4]) || a[7].localeCompare(b[7]));
+    rows.sort((a, b) => a[2].localeCompare(b[2]) || a[5].localeCompare(b[5]));
     return rows;
   }
 
@@ -1102,43 +1249,112 @@
     return true;
   }
 
-  async function exportCsv() {
+  function toCsvText(rows) {
+    return [CSV_HEADER, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+  }
+
+  // Export for the selected agent: all Time Off requests for the selected period
+  async function exportAgent() {
     if (!selectedAgent) {
       showMessage("Select an Agent first.", true);
       return;
     }
     if (allRequests.length === 0) {
-      showMessage("Press 'Show time off' first, then export.", true);
+      showMessage("Press 'Apply period' first, then export.", true);
       return;
     }
-    const from = $("fromDate").value;
-    const to = $("toDate").value;
-    if (!from || !to || from > to) {
-      showMessage("Choose a valid From and To date.", true);
-      return;
-    }
+    const period = readPeriod();
+    if (!period) return;
 
     $("exportBtn").disabled = true;
     try {
       showMessage("Preparing CSV for " + selectedAgent.name + "...");
-      const rows = await buildCsvRows(from, to);
+      const rows = await buildRows(selectedAgent.name, allRequests, period.from, period.to);
       if (rows.length === 0) {
-        showMessage("No time off requests for " + selectedAgent.name + " between " + from + " and " + to + ".");
+        showMessage("No time off requests for " + selectedAgent.name + " between " + period.from + " and " + period.to + ".");
         return;
       }
-
-      const lines = [CSV_HEADER, ...rows].map(row => row.map(csvCell).join(","));
       const fileName = "time-off_" + selectedAgent.name.replace(/[^a-z0-9]+/gi, "_") +
-                       "_" + from + "_to_" + to + ".csv";
-      const saved = await saveCsv(lines.join("\r\n"), fileName);
+                       "_" + period.from + "_to_" + period.to + ".csv";
+      const saved = await saveCsv(toCsvText(rows), fileName);
+      showMessage(saved ? "Exported " + rows.length + " rows to " + fileName + "." : "Export cancelled.");
+    } catch (err) {
+      showMessage("Export failed. " + err.message, true);
+      console.error(err);
+    } finally {
+      updateButtons();
+    }
+  }
+
+  // Export for the selected Management Unit: all agents in the unit, all their Time Off requests
+  async function exportManagementUnit() {
+    if (!selectedMU) {
+      showMessage("Select a Management Unit first.", true);
+      return;
+    }
+    const period = readPeriod();
+    if (!period) return;
+    const mu = selectedMU;
+
+    $("exportMuBtn").disabled = true;
+    try {
+      await loadTimeOffTypes();
+
+      showMessage("Reading agents in " + mu.name + "...");
+      const members = await readAllPages(
+        "workforcemanagement/managementunits/" + mu.id + "/users",
+        n => showMessage("Reading agents... " + n + " read so far")
+      );
+      if (members.length === 0) {
+        showMessage("No agents found in " + mu.name + ".");
+        return;
+      }
+      const agents = await fetchUsersByIds(members.map(m => m.id), n =>
+        showMessage("Reading agent details... " + n + " of " + members.length));
+      agents.sort(byName);
+
+      // Read each agent's time off, a few agents at a time
+      const rows = [];
+      let failed = 0;
+      const BATCH = 5;
+      for (let i = 0; i < agents.length; i += BATCH) {
+        const batch = agents.slice(i, i + BATCH);
+        showMessage("Reading time off for agents " + (i + 1) + " to " +
+                    Math.min(i + BATCH, agents.length) + " of " + agents.length + "...");
+        const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
+        const results = await Promise.allSettled(
+          batch.map(a => fetchAllTimeOffRequests(base(a.id), period.from, period.to))
+        );
+        for (let j = 0; j < batch.length; j++) {
+          const res = results[j];
+          if (res.status === "rejected") {
+            if (/session/i.test(res.reason.message)) throw res.reason;
+            failed++;
+            continue;
+          }
+          const requests = res.value.map(normalizeRequest);
+          rows.push(...await buildRows(labelOf(batch[j]), requests, period.from, period.to));
+        }
+      }
+
+      if (rows.length === 0) {
+        showMessage("No time off requests for " + mu.name + " between " + period.from + " and " + period.to + ".");
+        return;
+      }
+      rows.sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2]) || a[5].localeCompare(b[5]));
+
+      const fileName = "time-off_ManagementUnit_" + mu.name.replace(/[^a-z0-9]+/gi, "_") +
+                       "_" + period.from + "_to_" + period.to + ".csv";
+      const saved = await saveCsv(toCsvText(rows), fileName);
+      const note = failed > 0 ? " (" + failed + " agent(s) could not be read)" : "";
       showMessage(saved
-        ? "Exported " + rows.length + " rows to " + fileName + "."
+        ? "Exported " + rows.length + " rows for " + agents.length + " agents to " + fileName + "." + note
         : "Export cancelled.");
     } catch (err) {
       showMessage("Export failed. " + err.message, true);
       console.error(err);
     } finally {
-      $("exportBtn").disabled = false;
+      updateButtons();
     }
   }
 
@@ -1148,6 +1364,7 @@
   $("buBtn").addEventListener("click", openBusinessUnits);
   $("muBtn").addEventListener("click", openManagementUnits);
   $("agentBtn").addEventListener("click", openAgents);
+
   $("pickerFilter").addEventListener("input", renderPicker);
   $("pickerList").addEventListener("change", () => {
     $("pickerConfirm").disabled = $("pickerList").selectedIndex < 0;
@@ -1155,14 +1372,18 @@
   $("pickerList").addEventListener("dblclick", confirmPick);
   $("pickerConfirm").addEventListener("click", confirmPick);
   $("pickerCancel").addEventListener("click", closePicker);
+  $("pickerModal").addEventListener("click", e => { if (e.target.id === "pickerModal") closePicker(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pickerModal").hidden) closePicker(); });
 
-  $("prevYearBtn").addEventListener("click", () => setYear(new Date().getFullYear() - 1, true));
-  $("curYearBtn").addEventListener("click", () => setYear(new Date().getFullYear(), true));
-  $("nextYearBtn").addEventListener("click", () => setYear(new Date().getFullYear() + 1, true));
+  $("prevYearBtn").addEventListener("click", () => { setYear(new Date().getFullYear() - 1); applyPeriod(); });
+  $("curYearBtn").addEventListener("click", () => { setYear(new Date().getFullYear()); applyPeriod(); });
+  $("nextYearBtn").addEventListener("click", () => { setYear(new Date().getFullYear() + 1); applyPeriod(); });
   $("fromDate").addEventListener("change", updateYearButtons);
   $("toDate").addEventListener("change", updateYearButtons);
-  $("loadTimeOffBtn").addEventListener("click", loadTimeOff);
-  $("exportBtn").addEventListener("click", exportCsv);
+  $("loadTimeOffBtn").addEventListener("click", applyPeriod);
+
+  $("exportBtn").addEventListener("click", exportAgent);
+  $("exportMuBtn").addEventListener("click", exportManagementUnit);
 
   $("filterAll").addEventListener("click", () => setDayFilter("all"));
   $("filterFull").addEventListener("click", () => setDayFilter("full"));
@@ -1171,6 +1392,9 @@
   // ---------- start ----------
   (async () => {
     setYearButtonLabels();
+    setYear(new Date().getFullYear());
+    periodFrom = $("fromDate").value;
+    periodTo = $("toDate").value;
     await handleCallback();
     updateSelection();
     updateUi();
