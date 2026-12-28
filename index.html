@@ -692,6 +692,11 @@
   function pickManagementUnit(mu) {
     selectedMU = { id: mu.id, name: mu.name };
     resetAgentAndTimeOff();
+    if (activeTab === "absence") {
+      // The absence view works per Management Unit, so load it straight away
+      loadAbsence();
+      return;
+    }
     showMessage("Management unit selected: " + mu.name + ". Now choose an agent.");
   }
 
