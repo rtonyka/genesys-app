@@ -17,7 +17,7 @@
     body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); color-scheme: light; }
     header { background: #fff; border-bottom: 1px solid var(--border); padding: 1rem 2rem; }
     header h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
-    main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem; }
+    main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1.5rem; }
     .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
     .card[hidden] { display: none; }
     .card-title { margin: 0 0 0.75rem 0; font-size: 1rem; font-weight: 600; }
@@ -26,6 +26,7 @@
     .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
     .btn-secondary { background: #fff; color: var(--primary); border-color: var(--border); }
     .btn-secondary:hover:not(:disabled) { background: #eef3fb; border-color: var(--primary); }
+    .btn-secondary.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-ghost { background: transparent; color: var(--muted); }
     .btn-ghost:hover:not(:disabled) { color: var(--text); background: #eef1f5; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -49,8 +50,8 @@
     .picker-foot { margin-top: 0.6rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .picker-foot .count { flex: 1; font-size: 0.88rem; }
 
-    /* Time off period */
-    .period { align-items: flex-end; }
+    /* Period */
+    .period { align-items: flex-end; margin-top: 0.9rem; }
     .period label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); gap: 0.25rem; }
     .period input[type="date"] { font: inherit; font-size: 0.95rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: #fff; }
     .period input[type="date"]:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
@@ -63,19 +64,19 @@
     .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
     .legend-item.all { font-weight: 600; }
 
-    /* Calendar */
-    .month { margin-top: 1.25rem; }
-    .month h3 { margin: 0 0 0.5rem 0; font-size: 1rem; font-weight: 600; }
+    /* Year calendar */
+    .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.9rem; }
+    .month h3 { margin: 0 0 0.3rem 0; font-size: 0.88rem; font-weight: 600; }
     .grid { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #fff; }
-    .dow { background: #f0f3f8; font-size: 0.8rem; font-weight: 600; color: #2d3748; padding: 0.4rem; text-align: center; border-bottom: 1px solid var(--border); }
-    .day { min-height: 92px; padding: 0.35rem; border-top: 1px solid var(--border); border-left: 1px solid var(--border); font-size: 0.8rem; background: #fff; min-width: 0; }
+    .dow { background: #f0f3f8; font-size: 0.65rem; font-weight: 600; color: #2d3748; padding: 0.2rem 0; text-align: center; border-bottom: 1px solid var(--border); }
+    .day { min-height: 38px; padding: 0.15rem 0.2rem; border-top: 1px solid var(--border); border-left: 1px solid var(--border); font-size: 0.7rem; background: #fff; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; }
     .day:nth-child(7n+1) { border-left: none; }
     .day.out { background: #fafbfc; }
-    .day.today .num { background: var(--primary); color: #fff; border-radius: 999px; }
-    .num { display: inline-block; font-weight: 600; min-width: 1.5rem; text-align: center; margin-bottom: 0.2rem; padding: 0 0.2rem; border-radius: 999px; }
-    .day.out .num { color: #a0a8b5; font-weight: 400; }
-    .chip { display: block; color: #fff; border-radius: 4px; padding: 0.1rem 0.35rem; margin-bottom: 0.15rem; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .more { font-size: 0.72rem; color: var(--muted); }
+    .day.has-time-off { background: #fdfdff; }
+    .num { font-weight: 600; line-height: 1.2; min-width: 1.1rem; text-align: center; border-radius: 999px; padding: 0 0.15rem; }
+    .day.today .num { background: var(--primary); color: #fff; }
+    .bars { display: flex; flex-direction: column; gap: 1px; width: 100%; }
+    .bar { height: 4px; border-radius: 2px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
@@ -120,6 +121,13 @@
 
     <div class="card" id="timeoffCard" hidden>
       <h2 class="card-title">Time off for <span id="toAgentName"></span></h2>
+
+      <div class="actions">
+        <button class="btn btn-secondary needLogin" id="prevYearBtn">Previous year</button>
+        <button class="btn btn-secondary needLogin" id="curYearBtn">Current year</button>
+        <button class="btn btn-secondary needLogin" id="nextYearBtn">Next year</button>
+      </div>
+
       <div class="actions period">
         <label>From
           <input type="date" id="fromDate">
@@ -129,6 +137,7 @@
         </label>
         <button class="btn btn-primary" id="loadTimeOffBtn">Show time off</button>
       </div>
+
       <div class="legend" id="legend"></div>
       <div id="calendar"></div>
     </div>
@@ -166,7 +175,7 @@
   let timeOffTypes = [];         // Time Off Type activity codes for the selected BU
   let timeOffTypesBuId = null;   // BU the list above belongs to
   let typeColors = new Map();    // typeId -> colour
-  let timeOffRequests = [];      // normalised requests for the selected agent and period
+  let timeOffRequests = [];      // approved requests for the selected agent and period
   let selectedTypeIds = new Set();
 
   // Picker state
@@ -542,7 +551,7 @@
     updateSelection();
     $("toAgentName").textContent = selectedAgent.name;
     $("timeoffCard").hidden = false;
-    setDefaultPeriod();
+    setYear(new Date().getFullYear(), false);   // default: whole current year
     $("timeoffCard").scrollIntoView({ behavior: "smooth", block: "start" });
     loadTimeOff();
   }
@@ -561,13 +570,29 @@
     return new Date(y, m - 1, d);
   }
 
-  function setDefaultPeriod() {
-    if ($("fromDate").value && $("toDate").value) return;
-    const now = new Date();
-    const first = new Date(now.getFullYear(), now.getMonth(), 1);
-    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    $("fromDate").value = keyOf(first.getFullYear(), first.getMonth(), first.getDate());
-    $("toDate").value = keyOf(last.getFullYear(), last.getMonth(), last.getDate());
+  // ---------- year buttons and period ----------
+  function setYear(year, load) {
+    $("fromDate").value = year + "-01-01";
+    $("toDate").value = year + "-12-31";
+    updateYearButtons();
+    if (load) loadTimeOff();
+  }
+
+  function updateYearButtons() {
+    const now = new Date().getFullYear();
+    const from = $("fromDate").value;
+    const to = $("toDate").value;
+    const isYear = yr => from === yr + "-01-01" && to === yr + "-12-31";
+    $("prevYearBtn").classList.toggle("active", isYear(now - 1));
+    $("curYearBtn").classList.toggle("active", isYear(now));
+    $("nextYearBtn").classList.toggle("active", isYear(now + 1));
+  }
+
+  function setYearButtonLabels() {
+    const now = new Date().getFullYear();
+    $("prevYearBtn").textContent = "Previous year (" + (now - 1) + ")";
+    $("curYearBtn").textContent = "Current year (" + now + ")";
+    $("nextYearBtn").textContent = "Next year (" + (now + 1) + ")";
   }
 
   // ---------- Time Off Type codes (activity codes of category Time Off Type) ----------
@@ -611,6 +636,7 @@
     const days = (parseDateInput(to) - parseDateInput(from)) / 86400000;
     if (days > 731) { showMessage("Please choose a period of 2 years or less.", true); return; }
 
+    updateYearButtons();
     $("loadTimeOffBtn").disabled = true;
     try {
       showMessage("Retrieving time off for " + selectedAgent.name + "...");
@@ -630,7 +656,7 @@
       selectedTypeIds = new Set(timeOffRequests.map(r => r.typeId));
       renderLegend();
       renderCalendar();
-      showMessage(timeOffRequests.length + " time off requests for " + selectedAgent.name +
+      showMessage(timeOffRequests.length + " approved time off requests for " + selectedAgent.name +
                   " from " + from + " to " + to + ".");
     } catch (err) {
       showMessage("Could not load time off. " + err.message, true);
@@ -653,10 +679,9 @@
       names.set(r.typeId, r.typeName);
     }
     if (counts.size === 0) {
-      legend.innerHTML = "";
       const none = document.createElement("span");
       none.className = "muted";
-      none.textContent = "No time off in this period.";
+      none.textContent = "No approved time off in this period.";
       legend.appendChild(none);
       return;
     }
@@ -716,6 +741,9 @@
 
     const from = parseDateInput($("fromDate").value);
     const to = parseDateInput($("toDate").value);
+    const multiYear = from.getFullYear() !== to.getFullYear();
+
+    const grid = el("div", "year-grid");
     let y = from.getFullYear();
     let m = from.getMonth();
     const endY = to.getFullYear();
@@ -723,20 +751,21 @@
 
     let guard = 0;
     while (y < endY || (y === endY && m <= endM)) {
-      cal.appendChild(buildMonth(y, m));
+      grid.appendChild(buildMonth(y, m, multiYear));
       m++;
       if (m > 11) { m = 0; y++; }
       if (++guard > 36) break;
     }
+    cal.appendChild(grid);
   }
 
-  function buildMonth(year, month) {
+  function buildMonth(year, month, showYear) {
     const wrap = el("div", "month");
-    const title = new Date(year, month, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    wrap.appendChild(el("h3", null, title));
+    const monthName = new Date(year, month, 1).toLocaleDateString(undefined, { month: "long" });
+    wrap.appendChild(el("h3", null, showYear ? monthName + " " + year : monthName));
 
     const grid = el("div", "grid");
-    for (const d of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) {
+    for (const d of ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]) {
       grid.appendChild(el("div", "dow", d));
     }
 
@@ -748,21 +777,29 @@
 
     for (let d = 1; d <= daysInMonth; d++) {
       const key = keyOf(year, month, d);
-      const cell = el("div", "day" + (key === today ? " today" : ""));
-      cell.appendChild(el("div", "num", String(d)));
-
       const events = timeOffRequests.filter(r =>
         selectedTypeIds.has(r.typeId) && r.start <= key && key <= r.end);
 
-      events.slice(0, 3).forEach(r => {
-        const chip = el("div", "chip", r.typeName);
-        chip.style.background = colorFor(r.typeId);
-        chip.title = r.typeName + " (" + r.start + " to " + r.end + ")" +
-                     (r.status ? " - " + r.status : "");
-        cell.appendChild(chip);
-      });
-      if (events.length > 3) {
-        cell.appendChild(el("div", "more", "+" + (events.length - 3) + " more"));
+      const cell = el("div", "day" + (key === today ? " today" : "") +
+                              (events.length ? " has-time-off" : ""));
+      cell.appendChild(el("div", "num", String(d)));
+
+      if (events.length) {
+        // One bar per type that is off on this day (up to 3)
+        const types = [];
+        for (const r of events) {
+          if (!types.some(t => t.typeId === r.typeId)) types.push(r);
+        }
+        const bars = el("div", "bars");
+        types.slice(0, 3).forEach(r => {
+          const bar = el("div", "bar");
+          bar.style.background = colorFor(r.typeId);
+          bars.appendChild(bar);
+        });
+        cell.appendChild(bars);
+
+        // Hover over the day to see everyone's time off type and dates
+        cell.title = events.map(r => r.typeName + " (" + r.start + " to " + r.end + ")").join("\n");
       }
       grid.appendChild(cell);
     }
@@ -789,10 +826,17 @@
   $("pickerList").addEventListener("dblclick", confirmPick);
   $("pickerConfirm").addEventListener("click", confirmPick);
   $("pickerCancel").addEventListener("click", closePicker);
+
+  $("prevYearBtn").addEventListener("click", () => setYear(new Date().getFullYear() - 1, true));
+  $("curYearBtn").addEventListener("click", () => setYear(new Date().getFullYear(), true));
+  $("nextYearBtn").addEventListener("click", () => setYear(new Date().getFullYear() + 1, true));
+  $("fromDate").addEventListener("change", updateYearButtons);
+  $("toDate").addEventListener("change", updateYearButtons);
   $("loadTimeOffBtn").addEventListener("click", loadTimeOff);
 
   // ---------- start ----------
   (async () => {
+    setYearButtonLabels();
     await handleCallback();
     updateSelection();
     updateUi();
