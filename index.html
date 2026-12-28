@@ -131,6 +131,23 @@
     .modal-foot .count { flex: 1; font-size: 0.85rem; color: var(--muted); }
     .error-text { color: var(--error) !important; }
 
+    /* Tabs */
+    .tabs { max-width: 1480px; margin: 18px auto 0; padding: 0 20px; display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+    .tab { background: none; border: 0; padding: 12px 16px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+    .tab:hover { color: var(--navy); }
+    .tab.active { color: var(--navy); border-bottom-color: var(--orange); }
+
+    /* Absence chart */
+    .chart-wrap { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 12px; background: #fff; }
+    .chart-title { font-size: 0.98rem; font-weight: 650; color: var(--navy); }
+    .chart-sub { font-size: 0.85rem; color: var(--muted); margin: 3px 0 12px; }
+    .chart-scroll { overflow-x: auto; padding-bottom: 6px; }
+    .chart-scroll svg { display: block; }
+    .bar-rect { transition: opacity 0.15s; }
+    .bar-rect:hover { opacity: 0.75; }
+    .chart-key { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+    .chart-note { font-size: 0.84rem; color: var(--muted); line-height: 1.5; margin: 10px 0 0 0; }
+
     @media (max-width: 1000px) {
       .layout { grid-template-columns: 1fr; }
       .insights { grid-template-columns: repeat(2, 1fr); }
@@ -157,6 +174,11 @@
     </div>
   </header>
 
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="calendar" role="tab">Time Off Calendar</button>
+    <button class="tab" data-tab="absence" role="tab">Absence in Management Unit</button>
+  </nav>
+
   <main class="layout">
     <aside class="sidebar">
       <section class="panel">
@@ -180,7 +202,7 @@
         <button class="btn btn-primary wide" id="loadTimeOffBtn">Apply period</button>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="exportPanel">
         <h2 class="panel-title">3 &middot; Export</h2>
         <div class="export-item">
           <h3>Agent time off</h3>
@@ -196,6 +218,7 @@
     </aside>
 
     <section class="content">
+    <div id="tabCalendar">
       <div class="panel calendar-panel">
         <div class="cal-header">
           <div>
@@ -214,6 +237,21 @@
         <div class="legend" id="legend"></div>
         <div id="calendar"><div class="placeholder">Log in, then choose a Business Unit, Management Unit and Agent.</div></div>
       </div>
+    </div>
+
+    <div id="tabAbsence" hidden>
+      <div class="panel calendar-panel">
+        <div class="cal-header">
+          <div>
+            <h2 class="cal-title">Absence in Management Unit</h2>
+            <div class="cal-sub" id="absenceSubtitle">Select a Business Unit and a Management Unit to view absences.</div>
+          </div>
+          <button class="btn btn-accent" id="refreshAbsenceBtn" disabled>Refresh data</button>
+        </div>
+        <div class="insights" id="absenceKpis" hidden></div>
+        <div id="absenceBody"></div>
+      </div>
+    </div>
     </section>
   </main>
 
@@ -407,6 +445,7 @@
     $("nextYearBtn").disabled = !loggedIn;
     $("exportBtn").disabled = !loggedIn || !selectedAgent;
     $("exportMuBtn").disabled = !loggedIn || !selectedMU;
+    $("refreshAbsenceBtn").disabled = !loggedIn || !selectedMU;
   }
 
   function showMessage(text, isError) {
@@ -428,6 +467,7 @@
     $("calSubtitle").textContent = selectedAgent
       ? selectedAgent.name + "  \u00b7  " + (periodFrom || "") + " to " + (periodTo || "")
       : "Select an agent to view time off.";
+    if (activeTab === "absence") renderAbsence();
     updateButtons();
   }
 
@@ -773,6 +813,7 @@
     periodFrom = period.from;
     periodTo = period.to;
     updateYearButtons();
+    if (activeTab === "absence") { updateSelection(); loadAbsence(); return; }
     if (selectedAgent) {
       loadTimeOff();
     } else {
@@ -1430,6 +1471,275 @@
   $("filterAll").addEventListener("click", () => setDayFilter("all"));
   $("filterFull").addEventListener("click", () => setDayFilter("full"));
   $("filterPartial").addEventListener("click", () => setDayFilter("partial"));
+
+  // ---------- tabs ----------
+  let activeTab = "calendar";
+  let absenceCache = null;   // { muId, muName, from, to, counts, agents, failed, requestsRead }
+
+  function switchTab(name) {
+    activeTab = name;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    $("tabCalendar").hidden = name !== "calendar";
+    $("tabAbsence").hidden = name !== "absence";
+    $("exportPanel").hidden = name === "absence";
+    $("agentBtn").hidden = name === "absence";
+    if (name === "absence") renderAbsence();
+  }
+
+  // ---------- absence in Management Unit ----------
+
+  // Reads every agent's time off in the selected Management Unit and counts,
+  // per day, the approved full-day requests (one count per request per day).
+  async function loadAbsence() {
+    if (!selectedMU) { showMessage("Select a Management Unit first.", true); return; }
+    const period = readPeriod();
+    if (!period) return;
+    const mu = selectedMU;
+    periodFrom = period.from;
+    periodTo = period.to;
+    updateYearButtons();
+    $("refreshAbsenceBtn").disabled = true;
+
+    try {
+      showMessage("Reading agents in " + mu.name + "...");
+      const members = await readAllPages(
+        "workforcemanagement/managementunits/" + mu.id + "/users",
+        n => showMessage("Reading agents... " + n + " read so far")
+      );
+
+      const counts = new Map();
+      let failed = 0;
+      let requestsRead = 0;
+      const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
+      const BATCH = 5;
+
+      for (let i = 0; i < members.length; i += BATCH) {
+        const batch = members.slice(i, i + BATCH);
+        showMessage("Reading time off for agents " + (i + 1) + " to " +
+                    Math.min(i + BATCH, members.length) + " of " + members.length + "...");
+        const results = await Promise.allSettled(
+          batch.map(m => fetchAllTimeOffRequests(base(m.id), period.from, period.to))
+        );
+        for (const res of results) {
+          if (res.status === "rejected") {
+            if (/session/i.test(res.reason.message)) throw res.reason;
+            failed++;
+            continue;
+          }
+          for (const raw of res.value) {
+            requestsRead++;
+            const r = normalizeRequest(raw);
+            if (!/^approved$/i.test(r.status) || r.partial) continue;
+            for (const e of r.entries) {
+              if (e.date >= period.from && e.date <= period.to) {
+                counts.set(e.date, (counts.get(e.date) || 0) + 1);
+              }
+            }
+          }
+        }
+      }
+
+      absenceCache = {
+        muId: mu.id, muName: mu.name, from: period.from, to: period.to,
+        counts, agents: members.length, failed, requestsRead
+      };
+      renderAbsence();
+      const total = [...counts.values()].reduce((a, b) => a + b, 0);
+      showMessage("Read " + members.length + " agents and " + requestsRead + " time off requests. " +
+                  total + " approved full-day absences in " + mu.name + "." +
+                  (failed ? " " + failed + " agent(s) could not be read." : ""), failed > 0);
+    } catch (err) {
+      showMessage("Could not load absence. " + err.message, true);
+      console.error(err);
+    } finally {
+      updateButtons();
+    }
+  }
+
+  // Rounds the largest value up to a clean axis maximum and step
+  function niceTicks(max) {
+    if (max <= 0) return { max: 5, step: 1 };
+    const raw = max / 5;
+    const exp = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw / exp;
+    const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    const step = Math.max(1, Math.ceil(nf * exp));
+    return { max: Math.ceil(max / step) * step, step };
+  }
+
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+
+  // Every YYYY-MM-DD key from `from` to `to`, inclusive
+  function dayKeysBetween(from, to) {
+    const out = [];
+    const d = parseDateInput(from);
+    const last = parseDateInput(to);
+    let guard = 0;
+    while (d <= last && guard++ < 800) {
+      out.push(keyOf(d.getFullYear(), d.getMonth(), d.getDate()));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+
+  function formatDay(key) {
+    return parseDateInput(key).toLocaleDateString(undefined, {
+      weekday: "short", day: "numeric", month: "short", year: "numeric"
+    });
+  }
+
+  // Bar chart: X = days in the period, Y = approved full-day absences per day
+  function drawAbsenceChart(counts, from, to) {
+    const days = dayKeysBetween(from, to);
+    const n = Math.max(days.length, 1);
+    const values = days.map(k => counts.get(k) || 0);
+    const ticks = niceTicks(Math.max(0, ...values));
+
+    const slot = Math.max(6, Math.min(20, Math.floor(1100 / n)));   // width of one day
+    const left = 52, right = 12, top = 14, bottom = 46;
+    const plotW = n * slot;
+    const plotH = 300;
+    const W = left + plotW + right;
+    const H = top + plotH + bottom;
+    const yOf = v => top + plotH - (v / ticks.max) * plotH;
+
+    const svg = svgEl("svg", {
+      width: W, height: H, viewBox: "0 0 " + W + " " + H,
+      role: "img", "aria-label": "Bar chart of approved full-day absences per day"
+    });
+
+    const defs = svgEl("defs", {});
+    const grad = svgEl("linearGradient", { id: "barGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
+    grad.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#ff7a3d" }));
+    grad.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#ff4f1f" }));
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    // Horizontal gridlines and Y-axis values
+    for (let v = 0; v <= ticks.max; v += ticks.step) {
+      const y = yOf(v);
+      svg.appendChild(svgEl("line", {
+        x1: left, x2: left + plotW, y1: y, y2: y,
+        stroke: v === 0 ? "#9aa6bd" : "#e4e9f2", "stroke-width": 1
+      }));
+      const label = svgEl("text", { x: left - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: "#66728a" });
+      label.textContent = v;
+      svg.appendChild(label);
+    }
+
+    // Y-axis title
+    const yTitle = svgEl("text", {
+      transform: "translate(14," + (top + plotH / 2) + ") rotate(-90)",
+      "text-anchor": "middle", "font-size": 12, fill: "#18223a", "font-weight": 600
+    });
+    yTitle.textContent = "Approved full-day absences";
+    svg.appendChild(yTitle);
+
+    // Bars, one per day
+    days.forEach((key, i) => {
+      const v = values[i];
+      if (!v) return;
+      const x = left + i * slot + slot * 0.18;
+      const y = yOf(v);
+      const rect = svgEl("rect", {
+        x, y, width: slot * 0.64, height: top + plotH - y, rx: 2,
+        fill: "url(#barGrad)", class: "bar-rect"
+      });
+      const title = svgEl("title", {});
+      title.textContent = formatDay(key) + ": " + v + " approved full-day " + (v === 1 ? "absence" : "absences");
+      rect.appendChild(title);
+      svg.appendChild(rect);
+    });
+
+    // Month labels on the X axis (the year is shown on the first label and each January)
+    days.forEach((key, i) => {
+      if (!key.endsWith("-01") && i !== 0) return;
+      const x = left + i * slot;
+      const month = Number(key.slice(5, 7)) - 1;
+      svg.appendChild(svgEl("line", { x1: x, x2: x, y1: top + plotH, y2: top + plotH + 5, stroke: "#9aa6bd" }));
+      const label = svgEl("text", { x: x + 2, y: top + plotH + 18, "font-size": 11, fill: "#66728a" });
+      label.textContent = MONTHS[month].slice(0, 3) + (month === 0 || i === 0 ? " " + key.slice(0, 4) : "");
+      svg.appendChild(label);
+    });
+
+    // X-axis title
+    const xTitle = svgEl("text", {
+      x: left + plotW / 2, y: H - 6, "text-anchor": "middle", "font-size": 12, fill: "#18223a", "font-weight": 600
+    });
+    xTitle.textContent = "Day (" + days.length + " days in the selected period)";
+    svg.appendChild(xTitle);
+
+    const scroll = el("div", "chart-scroll");
+    scroll.appendChild(svg);
+    return scroll;
+  }
+
+  function renderAbsence() {
+    const kpis = $("absenceKpis");
+    const body = $("absenceBody");
+    kpis.innerHTML = "";
+    kpis.hidden = true;
+    body.innerHTML = "";
+
+    if (!selectedMU) {
+      $("absenceSubtitle").textContent = "Select a Business Unit and a Management Unit to view absences.";
+      body.appendChild(el("div", "placeholder", "Choose a Business Unit and a Management Unit in step 1."));
+      return;
+    }
+
+    $("absenceSubtitle").textContent = selectedMU.name + "  \u00b7  " + periodFrom + " to " + periodTo;
+    const c = absenceCache;
+    const valid = c && c.muId === selectedMU.id && c.from === periodFrom && c.to === periodTo;
+    if (!valid) {
+      body.appendChild(el("div", "placeholder",
+        "Press 'Refresh data' to read the approved full-day absences for this Management Unit."));
+      return;
+    }
+
+    const days = dayKeysBetween(c.from, c.to);
+    const values = days.map(k => c.counts.get(k) || 0);
+    const total = values.reduce((a, b) => a + b, 0);
+    const daysWith = values.filter(v => v > 0).length;
+    let peakIdx = 0;
+    values.forEach((v, i) => { if (v > values[peakIdx]) peakIdx = i; });
+    const average = days.length ? total / days.length : 0;
+
+    kpis.appendChild(insightCard("Approved full-day absences", total));
+    kpis.appendChild(insightCard("Days with absence", daysWith + " of " + days.length));
+    kpis.appendChild(insightCard("Peak day", total ? values[peakIdx] + " on " + formatDay(days[peakIdx]) : "-"));
+    kpis.appendChild(insightCard("Average per day", average.toFixed(1)));
+    kpis.hidden = false;
+
+    const wrap = el("div", "chart-wrap");
+    wrap.appendChild(el("div", "chart-title", "Approved full-day absences per day"));
+    wrap.appendChild(el("div", "chart-sub", c.muName + "  \u00b7  all agents  \u00b7  " + c.from + " to " + c.to));
+    wrap.appendChild(drawAbsenceChart(c.counts, c.from, c.to));
+
+    const key = el("div", "chart-key");
+    const swatch = el("span", "swatch");
+    swatch.style.background = "linear-gradient(180deg, #ff7a3d, #ff4f1f)";
+    key.appendChild(swatch);
+    key.appendChild(el("span", null, "Approved full-day absences on that day"));
+    wrap.appendChild(key);
+
+    wrap.appendChild(el("p", "chart-note",
+      "How to read this chart: each bar is one day in the selected period. Its height is the number " +
+      "of approved full-day Time Off requests on that day, for all agents in the Management Unit. " +
+      "A request that spans several days is counted once for each day. Partial-day requests and " +
+      "requests that are not approved are not included."));
+    wrap.appendChild(el("p", "chart-note",
+      "Read " + c.agents + " agents and " + c.requestsRead + " time off requests" +
+      (c.failed ? "; " + c.failed + " agent(s) could not be read." : ".")));
+    body.appendChild(wrap);
+  }
+
+  document.querySelectorAll(".tab").forEach(t =>
+    t.addEventListener("click", () => switchTab(t.dataset.tab)));
+  $("refreshAbsenceBtn").addEventListener("click", loadAbsence);
 
   // ---------- start ----------
   (async () => {
