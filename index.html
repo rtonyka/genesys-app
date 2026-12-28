@@ -57,6 +57,13 @@
     .period input[type="date"] { font: inherit; font-size: 0.95rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: #fff; }
     .period input[type="date"]:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
 
+    /* Day type filter */
+    .day-filter { margin-top: 0.9rem; }
+    .day-filter .label { font-size: 0.85rem; color: var(--muted); margin-right: 0.25rem; }
+
+    /* Summary */
+    .summary { margin: 0.9rem 0 0 0; font-size: 0.9rem; color: var(--muted); }
+
     /* Legend */
     .legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
     .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.88rem; cursor: pointer; user-select: none; background: #fff; transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s; }
@@ -79,8 +86,6 @@
     .bar { height: 4px; border-radius: 2px; }
     .bar.partial { height: 0; background: none; border-top: 3px dotted; border-radius: 0; margin: 1px 0; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
     #result { font-size: 0.92rem; white-space: pre-wrap; min-height: 2rem; }
   </style>
 </head>
@@ -139,6 +144,14 @@
         <button class="btn btn-primary" id="loadTimeOffBtn">Show time off</button>
       </div>
 
+      <div class="actions day-filter">
+        <span class="label">Show:</span>
+        <button class="btn btn-secondary" id="filterAll" data-filter="all">All approved</button>
+        <button class="btn btn-secondary" id="filterFull" data-filter="full">Full day</button>
+        <button class="btn btn-secondary" id="filterPartial" data-filter="partial">Partial day</button>
+      </div>
+
+      <div class="summary" id="summary"></div>
       <div class="legend" id="legend"></div>
       <div id="calendar"></div>
     </div>
@@ -176,8 +189,11 @@
   let timeOffTypes = [];         // Time Off Type activity codes for the selected BU
   let timeOffTypesBuId = null;   // BU the list above belongs to
   let typeColors = new Map();    // typeId -> colour
-  let timeOffRequests = [];      // approved requests for the selected agent and period
+  let allApproved = [];          // every approved request read for the agent (not period-limited)
   let selectedTypeIds = new Set();
+  let dayFilter = "all";         // "all" | "full" | "partial"
+  let periodFrom = "";
+  let periodTo = "";
 
   // Picker state
   let pickerAllItems = [];
@@ -333,7 +349,9 @@
     }
     const text = await response.text();
     if (!response.ok) {
-      throw new Error("Genesys returned " + response.status + ": " + text.slice(0, 300));
+      const err = new Error("Genesys returned " + response.status + ": " + text.slice(0, 300));
+      err.status = response.status;
+      throw err;
     }
     return JSON.parse(text);
   }
@@ -472,11 +490,12 @@
   // ---------- Business Unit, Management Unit and Agent ----------
   function resetAgentAndTimeOff() {
     selectedAgent = null;
-    timeOffRequests = [];
+    allApproved = [];
     selectedTypeIds = new Set();
     $("timeoffCard").hidden = true;
     $("legend").innerHTML = "";
     $("calendar").innerHTML = "";
+    $("summary").textContent = "";
   }
 
   function openBusinessUnits() {
@@ -627,24 +646,38 @@
     return typeColors.get(typeId);
   }
 
-  // ---------- Time off requests for the selected agent ----------
+  // ---------- Reading Time off requests ----------
 
-  // First date-like value whose key matches the pattern (checks the request and its dateRange)
-  function findDate(obj, keyPattern) {
-    const source = Object.assign({}, obj.dateRange || {}, obj);
-    const key = Object.keys(source).find(k =>
-      keyPattern.test(k) && typeof source[k] === "string" && DATE_RE.test(source[k]));
-    return key ? source[key].slice(0, 10) : "";
+  // Reads all time off requests for the agent. Tries without date limits first,
+  // because the endpoint then returns everything; falls back to the period if needed.
+  async function fetchAllTimeOffRequests(base, from, to) {
+    const out = [];
+    let pageNumber = 1;
+    let pageCount = 1;
+    try {
+      do {
+        const data = await apiGet(base + "?pageSize=100&pageNumber=" + pageNumber);
+        out.push(...(data.entities || data.timeOffRequests || []));
+        pageCount = data.pageCount || 1;
+        pageNumber++;
+      } while (pageNumber <= pageCount);
+      return out;
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      // Retry limited to the selected period
+      const dates = "&startDate=" + encodeURIComponent(from + "T00:00:00Z") +
+                    "&endDate=" + encodeURIComponent(to + "T23:59:59Z");
+      const data = await apiGet(base + "?pageSize=100" + dates);
+      return data.entities || data.timeOffRequests || [];
+    }
   }
 
-  // True when the request is a Partial Day request. Uses the type setting only,
-  // not the clock times, because a Full Day can still have start and end times.
-  function isPartialDay(obj) {
-    return Object.entries(obj).some(([k, v]) => {
-      if (/partial/i.test(k)) return v === true || (typeof v === "string" && /partial|true/i.test(v));
-      if (/type|duration|length|dayType/i.test(k) && typeof v === "string") return /partial/i.test(v);
-      return false;
-    });
+  // Converts a date (YYYY-MM-DD) or a date-time (2026-12-31T11:00:00Z) to a local YYYY-MM-DD key
+  function toDayKey(value) {
+    if (typeof value !== "string" || !DATE_RE.test(value)) return null;
+    if (value.length === 10) return value;                      // plain date, use as is
+    const d = new Date(value);                                  // date-time, convert to local time
+    return isNaN(d) ? value.slice(0, 10) : keyOf(d.getFullYear(), d.getMonth(), d.getDate());
   }
 
   function normalizeRequest(r) {
@@ -655,24 +688,31 @@
                      (r.timeOffType && r.timeOffType.name) || (r.activityCode && r.activityCode.name) ||
                      r.timeOffTypeName || "Unknown type";
 
-    // Every day covered by the request
-    const days = new Set();
+    // Full or partial day, from the request itself
+    const partial = typeof r.isFullDayRequest === "boolean" ? !r.isFullDayRequest : false;
 
-    // a) Days listed inside the request (for example, one entry per day)
-    for (const value of Object.values(r)) {
-      if (!Array.isArray(value)) continue;
-      for (const item of value) {
-        if (!item || typeof item !== "object") continue;
-        const dateKey = Object.keys(item).find(k =>
-          /date|day/i.test(k) && typeof item[k] === "string" && DATE_RE.test(item[k]));
-        if (dateKey) days.add(item[dateKey].slice(0, 10));
+    // Days covered by the request
+    const days = new Set();
+    // Full-day requests list their dates here
+    for (const field of ["fullDayManagementUnitDates", "fullDayUserDates"]) {
+      for (const value of (r[field] || [])) {
+        const key = toDayKey(value);
+        if (key) days.add(key);
       }
     }
-
-    // b) Every day from the start date to the end date
-    const startDate = findDate(r, /start/i) || findDate(r, /date/i);
-    const endDate = findDate(r, /end/i) || startDate;
-    if (startDate) addDayRange(days, startDate, endDate);
+    // Partial-day requests list a date and time for each day here
+    for (const field of ["partialDayStartDateTimes", "partialDayUserStartDateTimes"]) {
+      for (const value of (r[field] || [])) {
+        const key = toDayKey(value);
+        if (key) days.add(key);
+      }
+    }
+    // Fallback: every day from startDate to endDate, if no day lists were found
+    if (days.size === 0 && r.startDate) {
+      const start = toDayKey(r.startDate);
+      const end = toDayKey(r.endDate) || start;
+      if (start) addDayRange(days, start, end);
+    }
 
     const sorted = [...days].sort();
     return {
@@ -683,7 +723,7 @@
       typeId,
       typeName,
       status: r.status || "",
-      partial: isPartialDay(r)
+      partial
     };
   }
 
@@ -693,40 +733,33 @@
     const to = $("toDate").value;
     if (!from || !to) { showMessage("Choose a From and To date.", true); return; }
     if (from > to) { showMessage("The From date must be before the To date.", true); return; }
-    const days = (parseDateInput(to) - parseDateInput(from)) / 86400000;
-    if (days > 731) { showMessage("Please choose a period of 2 years or less.", true); return; }
 
+    periodFrom = from;
+    periodTo = to;
     updateYearButtons();
     $("loadTimeOffBtn").disabled = true;
     try {
-      showMessage("Retrieving time off for " + selectedAgent.name + "...");
+      showMessage("Retrieving all time off for " + selectedAgent.name + "...");
       await loadTimeOffTypes();
 
-      const path = "workforcemanagement/managementunits/" + selectedMU.id +
-                   "/users/" + selectedAgent.id + "/timeoffrequests" +
-                   "?startDate=" + encodeURIComponent(from + "T00:00:00Z") +
-                   "&endDate=" + encodeURIComponent(to + "T23:59:59Z");
-      const data = await apiGet(path);
-      const raw = data.entities || data.timeOffRequests || [];
+      const base = "workforcemanagement/managementunits/" + selectedMU.id +
+                   "/users/" + selectedAgent.id + "/timeoffrequests";
+      const raw = await fetchAllTimeOffRequests(base, from, to);
 
       if (raw.length) console.log("First time off request (raw):", raw[0]);
-      const multi = raw.find(r => Object.values(r).some(v => Array.isArray(v) && v.length > 1));
-      if (multi) console.log("A multi-day time off request (raw):", multi);
 
-      // Only approved requests are shown
-      timeOffRequests = raw
-        .map(normalizeRequest)
-        .filter(r => /^approved$/i.test(r.status));
-      const undated = timeOffRequests.filter(r => r.days.size === 0).length;
-      selectedTypeIds = new Set(timeOffRequests.map(r => r.typeId));
+      const all = raw.map(normalizeRequest);
+      allApproved = all.filter(r => /^approved$/i.test(r.status));
+      selectedTypeIds = new Set(visibleRequests().map(r => r.typeId));
+
+      renderFilters();
       renderLegend();
       renderCalendar();
 
-      let msg = timeOffRequests.length + " approved time off requests for " + selectedAgent.name +
-                " from " + from + " to " + to + ".";
+      const undated = allApproved.filter(r => r.days.size === 0).length;
+      let msg = "Read " + raw.length + " time off requests, " + allApproved.length + " approved.";
       if (undated > 0) {
-        msg += " " + undated + " could not be placed on the calendar (no readable dates). " +
-               "Press F12 and check the console for the raw record.";
+        msg += " " + undated + " have no readable dates. Press F12 and check the console for the raw record.";
       }
       showMessage(msg, undated > 0);
     } catch (err) {
@@ -737,28 +770,75 @@
     }
   }
 
+  // ---------- filtering ----------
+  // Number of a request's days that fall inside the selected period
+  function inPeriodDays(r) {
+    let count = 0;
+    for (const d of r.days) {
+      if (d >= periodFrom && d <= periodTo) count++;
+    }
+    return count;
+  }
+
+  // Approved requests with at least one day in the period, narrowed to the selected day type
+  function visibleRequests() {
+    return allApproved.filter(r => {
+      if (inPeriodDays(r) === 0) return false;
+      if (dayFilter === "full") return !r.partial;
+      if (dayFilter === "partial") return r.partial;
+      return true;
+    });
+  }
+
+  function setDayFilter(f) {
+    dayFilter = f;
+    selectedTypeIds = new Set(visibleRequests().map(r => r.typeId));
+    renderFilters();
+    renderLegend();
+    renderCalendar();
+  }
+
+  function renderFilters() {
+    const inPeriod = allApproved.filter(r => inPeriodDays(r) > 0);
+    const full = inPeriod.filter(r => !r.partial).length;
+    const partial = inPeriod.filter(r => r.partial).length;
+    const multi = inPeriod.filter(r => inPeriodDays(r) > 1).length;
+
+    $("filterAll").textContent = "All approved (" + inPeriod.length + ")";
+    $("filterFull").textContent = "Full day (" + full + ")";
+    $("filterPartial").textContent = "Partial day (" + partial + ")";
+    $("filterAll").classList.toggle("active", dayFilter === "all");
+    $("filterFull").classList.toggle("active", dayFilter === "full");
+    $("filterPartial").classList.toggle("active", dayFilter === "partial");
+
+    $("summary").textContent =
+      "Between " + periodFrom + " and " + periodTo + ": approved requests " + inPeriod.length +
+      ", full day " + full + ", partial day " + partial +
+      ", spanning more than one day " + multi + ".";
+  }
+
   // ---------- legend ----------
   function renderLegend() {
     const legend = $("legend");
     legend.innerHTML = "";
 
-    // Count requests per type, for the types that actually occur in this period
+    const visible = visibleRequests();
     const counts = new Map();
     const names = new Map();
-    for (const r of timeOffRequests) {
+    for (const r of visible) {
       counts.set(r.typeId, (counts.get(r.typeId) || 0) + 1);
       names.set(r.typeId, r.typeName);
     }
     if (counts.size === 0) {
       const none = document.createElement("span");
       none.className = "muted";
-      none.textContent = "No approved time off in this period.";
+      none.textContent = "No approved time off in this period for this filter.";
       legend.appendChild(none);
       return;
     }
 
     const allSelected = selectedTypeIds.size === counts.size;
-    legend.appendChild(legendItem("All types", null, timeOffRequests.length, allSelected, checked => {
+    legend.appendChild(legendItem("All types", null, visible.length, allSelected, checked => {
       selectedTypeIds = checked ? new Set(counts.keys()) : new Set();
       renderLegend();
       renderCalendar();
@@ -808,10 +888,10 @@
   function renderCalendar() {
     const cal = $("calendar");
     cal.innerHTML = "";
-    if (!$("fromDate").value || !$("toDate").value) return;
+    if (!periodFrom || !periodTo) return;
 
-    const from = parseDateInput($("fromDate").value);
-    const to = parseDateInput($("toDate").value);
+    const from = parseDateInput(periodFrom);
+    const to = parseDateInput(periodTo);
     const multiYear = from.getFullYear() !== to.getFullYear();
 
     const grid = el("div", "year-grid");
@@ -843,13 +923,13 @@
     const leading = (new Date(year, month, 1).getDay() + 6) % 7;   // Monday = 0
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const today = todayKey();
+    const visible = visibleRequests();
 
     for (let i = 0; i < leading; i++) grid.appendChild(el("div", "day out"));
 
     for (let d = 1; d <= daysInMonth; d++) {
       const key = keyOf(year, month, d);
-      const events = timeOffRequests.filter(r =>
-        selectedTypeIds.has(r.typeId) && r.days.has(key));
+      const events = visible.filter(r => selectedTypeIds.has(r.typeId) && r.days.has(key));
 
       const cell = el("div", "day" + (key === today ? " today" : ""));
       cell.appendChild(el("div", "num", String(d)));
@@ -876,7 +956,7 @@
 
         // Hover over the day to see everyone's time off type and dates
         cell.title = events.map(r => r.typeName + " (" + r.start + " to " + r.end + ")" +
-                                     (r.partial ? " - partial day" : "")).join("\n");
+                                     (r.partial ? " - partial day" : " - full day")).join("\n");
       }
       grid.appendChild(cell);
     }
@@ -910,6 +990,10 @@
   $("fromDate").addEventListener("change", updateYearButtons);
   $("toDate").addEventListener("change", updateYearButtons);
   $("loadTimeOffBtn").addEventListener("click", loadTimeOff);
+
+  $("filterAll").addEventListener("click", () => setDayFilter("all"));
+  $("filterFull").addEventListener("click", () => setDayFilter("full"));
+  $("filterPartial").addEventListener("click", () => setDayFilter("partial"));
 
   // ---------- start ----------
   (async () => {
