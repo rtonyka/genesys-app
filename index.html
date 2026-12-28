@@ -287,7 +287,17 @@
     return all;
   }
 
-  const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
+  // Finds a display name in the places Genesys may store it
+  function labelOf(item) {
+    return item.name ||
+      (item.user && item.user.name) ||
+      item.displayName ||
+      (item.user && item.user.displayName) ||
+      item.id ||
+      "(unnamed)";
+  }
+
+  const byName = (a, b) => labelOf(a).localeCompare(labelOf(b));
 
   // ---------- picker (selection list with filter and loading status) ----------
   function setPickerStatus(text, isError) {
@@ -307,13 +317,13 @@
   function renderPicker() {
     if (pickerLoading) return;
     const query = $("pickerFilter").value.trim().toLowerCase();
-    visibleItems = pickerAllItems.filter(item => (item.name || "").toLowerCase().includes(query));
+    visibleItems = pickerAllItems.filter(item => labelOf(item).toLowerCase().includes(query));
 
     const list = $("pickerList");
     list.innerHTML = "";
     for (const item of visibleItems) {
       const option = document.createElement("option");
-      option.textContent = item.name;
+      option.textContent = labelOf(item);
       list.appendChild(option);
     }
     setPickerStatus("Showing " + visibleItems.length + " of " + pickerAllItems.length, false);
@@ -351,6 +361,7 @@
       const items = await fetchItems(count => {
         setPickerStatus("Retrieving " + label + "... " + count + " read so far", false);
       });
+      console.log("First returned record:", items[0]);
       items.sort(byName);
       pickerAllItems = items;
       pickerLoading = false;
@@ -432,7 +443,7 @@
   }
 
   function pickAgent(agent) {
-    showMessage("Agent selected: " + agent.name);
+    showMessage("Agent selected: " + labelOf(agent));
   }
 
   // ---------- wire up buttons ----------
