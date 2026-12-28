@@ -1218,24 +1218,33 @@
     return rows;
   }
 
-  // Asks where to save (Edge and Chrome). Other browsers download to the usual folder.
-  async function saveCsv(text, suggestedName) {
+  // Step 1: ask where to save. This must run straight after a click, before any
+  // other work, because the browser only shows the save dialog during that moment.
+  // Returns { handle } (Edge and Chrome), { handle: null } (other browsers, which
+  // download to the usual folder), or null if the user cancels.
+  async function chooseSaveTarget(suggestedName) {
+    if (!window.showSaveFilePicker) return { handle: null };
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [{ description: "CSV file", accept: { "text/csv": [".csv"] } }]
+      });
+      return { handle };
+    } catch (err) {
+      if (err.name === "AbortError") return null;   // user cancelled
+      throw err;
+    }
+  }
+
+  // Step 2: write the CSV to the chosen place
+  async function writeCsv(target, text, suggestedName) {
     const blob = new Blob(["\uFEFF" + text], { type: "text/csv;charset=utf-8" });
 
-    if (window.showSaveFilePicker) {
-      try {
-        const handle = await window.showSaveFilePicker({
-          suggestedName,
-          types: [{ description: "CSV file", accept: { "text/csv": [".csv"] } }]
-        });
-        const writable = await handle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        return true;
-      } catch (err) {
-        if (err.name === "AbortError") return false;   // user cancelled
-        throw err;
-      }
+    if (target.handle) {
+      const writable = await target.handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return;
     }
 
     const url = URL.createObjectURL(blob);
@@ -1246,7 +1255,6 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return true;
   }
 
   function toCsvText(rows) {
@@ -1266,6 +1274,11 @@
     const period = readPeriod();
     if (!period) return;
 
+    const fileName = "time-off_" + selectedAgent.name.replace(/[^a-z0-9]+/gi, "_") +
+                     "_" + period.from + "_to_" + period.to + ".csv";
+    const target = await chooseSaveTarget(fileName);
+    if (!target) { showMessage("Export cancelled."); return; }
+
     $("exportBtn").disabled = true;
     try {
       showMessage("Preparing CSV for " + selectedAgent.name + "...");
@@ -1274,10 +1287,8 @@
         showMessage("No time off requests for " + selectedAgent.name + " between " + period.from + " and " + period.to + ".");
         return;
       }
-      const fileName = "time-off_" + selectedAgent.name.replace(/[^a-z0-9]+/gi, "_") +
-                       "_" + period.from + "_to_" + period.to + ".csv";
-      const saved = await saveCsv(toCsvText(rows), fileName);
-      showMessage(saved ? "Exported " + rows.length + " rows to " + fileName + "." : "Export cancelled.");
+      await writeCsv(target, toCsvText(rows), fileName);
+      showMessage("Exported " + rows.length + " rows to " + fileName + ".");
     } catch (err) {
       showMessage("Export failed. " + err.message, true);
       console.error(err);
@@ -1295,6 +1306,12 @@
     const period = readPeriod();
     if (!period) return;
     const mu = selectedMU;
+
+    // Ask where to save first, while the click is still active
+    const fileName = "time-off_ManagementUnit_" + mu.name.replace(/[^a-z0-9]+/gi, "_") +
+                     "_" + period.from + "_to_" + period.to + ".csv";
+    const target = await chooseSaveTarget(fileName);
+    if (!target) { showMessage("Export cancelled."); return; }
 
     $("exportMuBtn").disabled = true;
     try {
@@ -1317,11 +1334,11 @@
       const rows = [];
       let failed = 0;
       const BATCH = 5;
+      const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
       for (let i = 0; i < agents.length; i += BATCH) {
         const batch = agents.slice(i, i + BATCH);
         showMessage("Reading time off for agents " + (i + 1) + " to " +
                     Math.min(i + BATCH, agents.length) + " of " + agents.length + "...");
-        const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
         const results = await Promise.allSettled(
           batch.map(a => fetchAllTimeOffRequests(base(a.id), period.from, period.to))
         );
@@ -1343,13 +1360,9 @@
       }
       rows.sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2]) || a[5].localeCompare(b[5]));
 
-      const fileName = "time-off_ManagementUnit_" + mu.name.replace(/[^a-z0-9]+/gi, "_") +
-                       "_" + period.from + "_to_" + period.to + ".csv";
-      const saved = await saveCsv(toCsvText(rows), fileName);
+      await writeCsv(target, toCsvText(rows), fileName);
       const note = failed > 0 ? " (" + failed + " agent(s) could not be read)" : "";
-      showMessage(saved
-        ? "Exported " + rows.length + " rows for " + agents.length + " agents to " + fileName + "." + note
-        : "Export cancelled.");
+      showMessage("Exported " + rows.length + " rows for " + agents.length + " agents to " + fileName + "." + note);
     } catch (err) {
       showMessage("Export failed. " + err.message, true);
       console.error(err);
