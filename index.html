@@ -21,10 +21,9 @@
     .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
     .card[hidden] { display: none; }
     .card-title { margin: 0 0 0.75rem 0; font-size: 1rem; font-weight: 600; }
-    .btn { font: inherit; font-size: 0.95rem; padding: 0.55rem 1.1rem; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .btn { font: inherit; font-size: 0.95rem; padding: 0.55rem 1.1rem; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }
     .btn-primary { background: linear-gradient(135deg, #2a6fd6 0%, #1f4fa6 100%); color: #fff; box-shadow: 0 2px 6px rgba(31, 95, 191, 0.25); transition: transform 0.15s, box-shadow 0.2s; }
     .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(31, 95, 191, 0.35); }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
     .btn-secondary { background: linear-gradient(135deg, #ffffff 0%, #f2f6ff 100%); color: var(--primary); border: 1px solid #c9d7f2; font-weight: 500; box-shadow: 0 1px 2px rgba(31, 95, 191, 0.08); transition: transform 0.15s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
     .btn-secondary:hover:not(:disabled) { background: linear-gradient(135deg, #eaf1ff 0%, #dce8ff 100%); border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(31, 95, 191, 0.18); }
     .btn-secondary:active:not(:disabled) { transform: translateY(0); }
@@ -60,8 +59,7 @@
 
     /* Legend */
     .legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
-    .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.88rem; cursor: pointer; user-select: none; background: #fff; }
-    .legend-item { transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s; }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.88rem; cursor: pointer; user-select: none; background: #fff; transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s; }
     .legend-item:hover { border-color: var(--primary); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(31, 95, 191, 0.15); }
     .legend-item input { margin: 0; cursor: pointer; }
     .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
@@ -75,7 +73,6 @@
     .day { min-height: 38px; padding: 0.15rem 0.2rem; border-top: 1px solid var(--border); border-left: 1px solid var(--border); font-size: 0.7rem; background: #fff; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; }
     .day:nth-child(7n+1) { border-left: none; }
     .day.out { background: #fafbfc; }
-    .day.has-time-off { background: #fdfdff; }
     .num { font-weight: 600; line-height: 1.2; min-width: 1.1rem; text-align: center; border-radius: 999px; padding: 0 0.15rem; }
     .day.today .num { background: var(--primary); color: #fff; }
     .bars { display: flex; flex-direction: column; gap: 1px; width: 100%; }
@@ -563,6 +560,7 @@
   // ---------- date helpers ----------
   const pad = n => String(n).padStart(2, "0");
   const keyOf = (y, m, d) => y + "-" + pad(m + 1) + "-" + pad(d);   // m is 0-based
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 
   function todayKey() {
     const t = new Date();
@@ -572,6 +570,17 @@
   function parseDateInput(value) {
     const [y, m, d] = value.split("-").map(Number);
     return new Date(y, m - 1, d);
+  }
+
+  // Adds every day from start to end (inclusive) to the set, as YYYY-MM-DD keys
+  function addDayRange(set, startKey, endKey) {
+    const d = parseDateInput(startKey);
+    const last = parseDateInput(endKey);
+    let guard = 0;
+    while (d <= last && guard++ < 400) {
+      set.add(keyOf(d.getFullYear(), d.getMonth(), d.getDate()));
+      d.setDate(d.getDate() + 1);
+    }
   }
 
   // ---------- year buttons and period ----------
@@ -619,6 +628,25 @@
   }
 
   // ---------- Time off requests for the selected agent ----------
+
+  // First date-like value whose key matches the pattern (checks the request and its dateRange)
+  function findDate(obj, keyPattern) {
+    const source = Object.assign({}, obj.dateRange || {}, obj);
+    const key = Object.keys(source).find(k =>
+      keyPattern.test(k) && typeof source[k] === "string" && DATE_RE.test(source[k]));
+    return key ? source[key].slice(0, 10) : "";
+  }
+
+  // True when the request is a Partial Day request. Uses the type setting only,
+  // not the clock times, because a Full Day can still have start and end times.
+  function isPartialDay(obj) {
+    return Object.entries(obj).some(([k, v]) => {
+      if (/partial/i.test(k)) return v === true || (typeof v === "string" && /partial|true/i.test(v));
+      if (/type|duration|length|dayType/i.test(k) && typeof v === "string") return /partial/i.test(v);
+      return false;
+    });
+  }
+
   function normalizeRequest(r) {
     const typeId = (r.timeOffType && r.timeOffType.id) || r.activityCodeId || r.timeOffTypeId ||
                    (r.activityCode && r.activityCode.id) || "unknown";
@@ -626,24 +654,37 @@
     const typeName = known ? known.name :
                      (r.timeOffType && r.timeOffType.name) || (r.activityCode && r.activityCode.name) ||
                      r.timeOffTypeName || "Unknown type";
-    // Find the start and end dates, whatever the field is called
-    const dateFields = (predicate) => {
-      const flat = Object.assign({}, r, r.dateRange || {}, r.dates || {});
-      const key = Object.keys(flat).find(k =>
-        predicate(k.toLowerCase()) && /^\d{4}-\d{2}-\d{2}/.test(String(flat[k])));
-      return key ? String(flat[key]).slice(0, 10) : "";
-    };
-    const start = dateFields(k => k.includes("start")) || dateFields(k => k.includes("date"));
-    const end = dateFields(k => k.includes("end")) || start;
-    // Partial day: an explicit flag, or a start/end time that is not a full day
-    const timeOf = v => (typeof v === "string" && /T\d{2}:\d{2}/.test(v)) ? v.slice(11, 16) : null;
-    const startTime = timeOf(r.startDate);
-    const endTime = timeOf(r.endDate);
-    const partial = r.partialDay === true || r.isPartialDay === true || r.partial === true ||
-                    (startTime !== null && startTime !== "00:00") ||
-                    (endTime !== null && endTime !== "00:00" && endTime !== "23:59");
 
-    return { id: r.id, start, end, typeId, typeName, status: r.status || "", partial };
+    // Every day covered by the request
+    const days = new Set();
+
+    // a) Days listed inside the request (for example, one entry per day)
+    for (const value of Object.values(r)) {
+      if (!Array.isArray(value)) continue;
+      for (const item of value) {
+        if (!item || typeof item !== "object") continue;
+        const dateKey = Object.keys(item).find(k =>
+          /date|day/i.test(k) && typeof item[k] === "string" && DATE_RE.test(item[k]));
+        if (dateKey) days.add(item[dateKey].slice(0, 10));
+      }
+    }
+
+    // b) Every day from the start date to the end date
+    const startDate = findDate(r, /start/i) || findDate(r, /date/i);
+    const endDate = findDate(r, /end/i) || startDate;
+    if (startDate) addDayRange(days, startDate, endDate);
+
+    const sorted = [...days].sort();
+    return {
+      id: r.id,
+      days,
+      start: sorted[0] || "",
+      end: sorted[sorted.length - 1] || "",
+      typeId,
+      typeName,
+      status: r.status || "",
+      partial: isPartialDay(r)
+    };
   }
 
   async function loadTimeOff() {
@@ -669,15 +710,18 @@
       const raw = data.entities || data.timeOffRequests || [];
 
       if (raw.length) console.log("First time off request (raw):", raw[0]);
+      const multi = raw.find(r => Object.values(r).some(v => Array.isArray(v) && v.length > 1));
+      if (multi) console.log("A multi-day time off request (raw):", multi);
 
       // Only approved requests are shown
       timeOffRequests = raw
         .map(normalizeRequest)
         .filter(r => /^approved$/i.test(r.status));
-      const undated = timeOffRequests.filter(r => !r.start).length;
+      const undated = timeOffRequests.filter(r => r.days.size === 0).length;
       selectedTypeIds = new Set(timeOffRequests.map(r => r.typeId));
       renderLegend();
       renderCalendar();
+
       let msg = timeOffRequests.length + " approved time off requests for " + selectedAgent.name +
                 " from " + from + " to " + to + ".";
       if (undated > 0) {
@@ -805,10 +849,9 @@
     for (let d = 1; d <= daysInMonth; d++) {
       const key = keyOf(year, month, d);
       const events = timeOffRequests.filter(r =>
-        selectedTypeIds.has(r.typeId) && r.start <= key && key <= r.end);
+        selectedTypeIds.has(r.typeId) && r.days.has(key));
 
-      const cell = el("div", "day" + (key === today ? " today" : "") +
-                              (events.length ? " has-time-off" : ""));
+      const cell = el("div", "day" + (key === today ? " today" : ""));
       cell.appendChild(el("div", "num", String(d)));
 
       if (events.length) {
