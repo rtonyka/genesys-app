@@ -377,7 +377,7 @@
     return openList(
       "Select a Business Unit",
       "business units",
-      progress => readAllPages("authorization/divisions", progress),
+      progress => readAllPages("workforcemanagement/businessunits", progress),
       pickBusinessUnit,
       "No business units found."
     );
@@ -402,10 +402,7 @@
       "management units",
       async progress => {
         const all = await readAllPages("workforcemanagement/managementunits", progress);
-        return all.filter(mu =>
-          (mu.division && mu.division.id === bu.id) ||
-          (mu.businessUnit && mu.businessUnit.id === bu.id)
-        );
+        return all.filter(mu => mu.businessUnit && mu.businessUnit.id === bu.id);
       },
       pickManagementUnit,
       "No management units found in " + bu.name + "."
