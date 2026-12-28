@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Genesys Cloud Data</title>
+  <title>Time Off Management calendar</title>
   <style>
     :root {
       --primary: #1f5fbf;
@@ -11,6 +11,7 @@
       --muted: #5b6676;
       --text: #1d2433;
       --bg: #f5f7fa;
+      --error: #b42318;
     }
     * { box-sizing: border-box; }
     body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
@@ -38,10 +39,12 @@
     .selection { margin-top: 0.9rem; font-size: 0.92rem; }
     #pickerFilter { width: 100%; font: inherit; font-size: 0.95rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 0.6rem; }
     #pickerFilter:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+    #pickerFilter:disabled { background: #f3f4f6; }
     #pickerList { width: 100%; font: inherit; font-size: 0.95rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem; }
     #pickerList option { padding: 0.35rem 0.5rem; }
     .picker-foot { margin-top: 0.6rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .picker-foot .count { flex: 1; font-size: 0.88rem; }
+    .error { color: var(--error) !important; }
     #result { font-size: 0.92rem; white-space: pre-wrap; min-height: 2rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); }
@@ -51,7 +54,7 @@
 </head>
 <body>
   <header>
-    <h1>Genesys Cloud Data</h1>
+    <h1>Time Off Management calendar</h1>
   </header>
 
   <main>
@@ -69,6 +72,7 @@
       <div class="actions">
         <button class="btn btn-secondary needLogin" id="buBtn">Business Unit</button>
         <button class="btn btn-secondary needLogin" id="muBtn">Management Unit</button>
+        <button class="btn btn-secondary needLogin" id="agentBtn">Agent</button>
       </div>
       <div class="selection muted" id="selection">Business Unit: none &nbsp;|&nbsp; Management Unit: none</div>
     </div>
@@ -112,6 +116,7 @@
   let pickerAllItems = [];
   let visibleItems = [];
   let pickerOnPick = null;
+  let pickerLoading = false;
 
   // ---------- PKCE helpers ----------
   function base64url(bytes) {
@@ -230,8 +235,10 @@
     document.querySelectorAll(".needLogin").forEach(b => b.disabled = !loggedIn);
   }
 
-  function showMessage(text) {
-    $("result").textContent = text;
+  function showMessage(text, isError) {
+    const el = $("result");
+    el.textContent = text;
+    el.classList.toggle("error", !!isError);
   }
 
   function updateSelection() {
@@ -241,59 +248,51 @@
   }
 
   // ---------- Genesys API calls ----------
-  // Returns parsed JSON, or null after showing an error message
-  async function callApi(pathWithQuery) {
+  // Returns parsed JSON or throws an Error with a readable message
+  async function apiGet(pathWithQuery) {
     const token = getToken();
     if (!token) {
-      showMessage("Your session has expired. Please log in again.");
-      updateUi();
-      return null;
+      throw new Error("Your session has expired. Please log in again.");
     }
     const response = await fetch(API_BASE + "/" + pathWithQuery, {
       headers: { Authorization: "Bearer " + token }
     });
     if (response.status === 401) {
       clearSession();
-      showMessage("Session expired. Please log in again.");
       updateUi();
-      return null;
+      throw new Error("Session expired. Please log in again.");
     }
     const text = await response.text();
     if (!response.ok) {
-      showMessage("Error " + response.status + ": " + text);
-      return null;
+      throw new Error("Genesys returned " + response.status + ": " + text.slice(0, 300));
     }
     return JSON.parse(text);
   }
 
-  // Reads every page of a Genesys list endpoint and returns all entities
-  async function readAllPages(path, label) {
+  // Reads every page of a Genesys list endpoint and returns all entities.
+  // onProgress(count) is called after each page so the page can show progress.
+  async function readAllPages(path, onProgress) {
     const all = [];
     let pageNumber = 1;
     let pageCount = 1;
     do {
       const sep = path.includes("?") ? "&" : "?";
-      const data = await callApi(path + sep + "pageSize=100&pageNumber=" + pageNumber);
-      if (!data) return null;
+      const data = await apiGet(path + sep + "pageSize=100&pageNumber=" + pageNumber);
       all.push(...(data.entities || []));
       pageCount = data.pageCount || 1;
       pageNumber++;
-      showMessage("Loading " + label + "... " + all.length + " read so far");
+      if (onProgress) onProgress(all.length);
     } while (pageNumber <= pageCount);
     return all;
   }
 
-  const byName = (a, b) => a.name.localeCompare(b.name);
+  const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
 
-  // ---------- picker (selection list with filter) ----------
-  function openPicker(title, items, onPick) {
-    $("pickerTitle").textContent = title;
-    pickerAllItems = items;
-    pickerOnPick = onPick;
-    $("pickerFilter").value = "";
-    $("pickerCard").hidden = false;
-    renderPicker();
-    $("pickerFilter").focus();
+  // ---------- picker (selection list with filter and loading status) ----------
+  function setPickerStatus(text, isError) {
+    const el = $("pickerCount");
+    el.textContent = text;
+    el.classList.toggle("error", !!isError);
   }
 
   function closePicker() {
@@ -301,11 +300,13 @@
     pickerOnPick = null;
     pickerAllItems = [];
     visibleItems = [];
+    pickerLoading = false;
   }
 
   function renderPicker() {
+    if (pickerLoading) return;
     const query = $("pickerFilter").value.trim().toLowerCase();
-    visibleItems = pickerAllItems.filter(item => item.name.toLowerCase().includes(query));
+    visibleItems = pickerAllItems.filter(item => (item.name || "").toLowerCase().includes(query));
 
     const list = $("pickerList");
     list.innerHTML = "";
@@ -314,8 +315,7 @@
       option.textContent = item.name;
       list.appendChild(option);
     }
-    $("pickerCount").textContent =
-      "Showing " + visibleItems.length + " of " + pickerAllItems.length;
+    setPickerStatus("Showing " + visibleItems.length + " of " + pickerAllItems.length, false);
     $("pickerConfirm").disabled = true;
   }
 
@@ -327,13 +327,60 @@
     onPick(item);
   }
 
-  // ---------- Business Unit and Management Unit ----------
-  async function openBusinessUnits() {
-    const all = await readAllPages("businessunits", "business units");
-    if (!all) return;
-    all.sort(byName);
-    showMessage(all.length + " business units loaded.");
-    openPicker("Select a Business Unit", all, pickBusinessUnit);
+  // Opens the picker straight away, shows "Retrieving ..." while the data loads,
+  // then fills the list. Errors are shown inside the picker so they are not missed.
+  async function openList(title, label, fetchItems, onPick, emptyText) {
+    pickerLoading = true;
+    pickerOnPick = onPick;
+    pickerAllItems = [];
+    visibleItems = [];
+
+    $("pickerTitle").textContent = title;
+    $("pickerFilter").value = "";
+    $("pickerFilter").disabled = true;
+    $("pickerList").innerHTML = "";
+    $("pickerConfirm").disabled = true;
+    $("pickerCard").hidden = false;
+    $("pickerCard").scrollIntoView({ behavior: "smooth", block: "start" });
+
+    setPickerStatus("Retrieving " + label + "...", false);
+    showMessage("Retrieving " + label + "...");
+
+    try {
+      const items = await fetchItems(count => {
+        setPickerStatus("Retrieving " + label + "... " + count + " read so far", false);
+      });
+      items.sort(byName);
+      pickerAllItems = items;
+      pickerLoading = false;
+      $("pickerFilter").disabled = false;
+
+      if (items.length === 0) {
+        setPickerStatus(emptyText, false);
+        showMessage(emptyText);
+        return;
+      }
+      showMessage(items.length + " " + label + " loaded.");
+      renderPicker();
+      $("pickerFilter").focus();
+    } catch (err) {
+      pickerLoading = false;
+      $("pickerFilter").disabled = false;
+      setPickerStatus("Could not load " + label + ". " + err.message, true);
+      showMessage("Could not load " + label + ". " + err.message, true);
+      console.error(err);
+    }
+  }
+
+  // ---------- Business Unit, Management Unit and Agent ----------
+  function openBusinessUnits() {
+    return openList(
+      "Select a Business Unit",
+      "business units",
+      progress => readAllPages("businessunits", progress),
+      pickBusinessUnit,
+      "No business units found."
+    );
   }
 
   function pickBusinessUnit(bu) {
@@ -344,24 +391,22 @@
     openManagementUnits();
   }
 
-  async function openManagementUnits() {
+  function openManagementUnits() {
     if (!selectedBU) {
       showMessage("Select a Business Unit first.");
       return;
     }
-    const all = await readAllPages("workforcemanagement/managementunits", "management units");
-    if (!all) return;
-
-    const mine = all
-      .filter(mu => mu.businessUnit && mu.businessUnit.id === selectedBU.id)
-      .sort(byName);
-
-    if (mine.length === 0) {
-      showMessage("No management units found in " + selectedBU.name + ".");
-      return;
-    }
-    showMessage(mine.length + " management units in " + selectedBU.name + ".");
-    openPicker("Select a Management Unit in " + selectedBU.name, mine, pickManagementUnit);
+    const bu = selectedBU;
+    return openList(
+      "Select a Management Unit in " + bu.name,
+      "management units",
+      async progress => {
+        const all = await readAllPages("workforcemanagement/managementunits", progress);
+        return all.filter(mu => mu.businessUnit && mu.businessUnit.id === bu.id);
+      },
+      pickManagementUnit,
+      "No management units found in " + bu.name + "."
+    );
   }
 
   function pickManagementUnit(mu) {
@@ -370,11 +415,31 @@
     showMessage("Management unit selected: " + mu.name);
   }
 
+  function openAgents() {
+    if (!selectedBU || !selectedMU) {
+      showMessage("Select a Business Unit and a Management Unit first.");
+      return;
+    }
+    const mu = selectedMU;
+    return openList(
+      "Agents in " + mu.name,
+      "agents",
+      progress => readAllPages("workforcemanagement/managementunits/" + mu.id + "/users", progress),
+      pickAgent,
+      "No agents found in " + mu.name + "."
+    );
+  }
+
+  function pickAgent(agent) {
+    showMessage("Agent selected: " + agent.name);
+  }
+
   // ---------- wire up buttons ----------
   $("loginBtn").addEventListener("click", startLogin);
   $("logoutBtn").addEventListener("click", logout);
   $("buBtn").addEventListener("click", openBusinessUnits);
   $("muBtn").addEventListener("click", openManagementUnits);
+  $("agentBtn").addEventListener("click", openAgents);
   $("pickerFilter").addEventListener("input", renderPicker);
   $("pickerList").addEventListener("change", () => {
     $("pickerConfirm").disabled = $("pickerList").selectedIndex < 0;
