@@ -575,6 +575,24 @@
     }
   }
 
+  // Genesys allows 60 workforce management requests per minute for this account.
+  // Those calls are spaced about 1.1 seconds apart, and a 429 response is retried
+  // after the wait Genesys asks for, so no agent is skipped.
+  const WFM_GAP_MS = 1100;
+  let nextWfmSlot = 0;
+
+  async function waitForWfmSlot() {
+    const now = Date.now();
+    const slot = Math.max(now, nextWfmSlot);
+    nextWfmSlot = slot + WFM_GAP_MS;
+    if (slot > now) await new Promise(r => setTimeout(r, slot - now));
+  }
+
+  function retryDelaySeconds(text) {
+    const m = /Retry the request in \[(\d+)\] seconds/.exec(text);
+    return m ? Number(m[1]) : 60;
+  }
+
   // Returns parsed JSON, or throws an Error whose message is a short, readable explanation.
   // The raw Genesys response is kept in err.detail and printed to the console.
   async function apiGet(pathWithQuery) {
@@ -582,30 +600,45 @@
     if (!token) {
       throw new Error("Your login session has expired. Click 'Log in to Genesys Cloud' to continue.");
     }
-    let response;
-    try {
-      response = await fetch(API_BASE + "/" + pathWithQuery, {
-        headers: { Authorization: "Bearer " + token }
-      });
-    } catch (netErr) {
-      const err = new Error("Cannot reach Genesys Cloud. Check your internet connection or network settings.");
-      err.status = 0;
-      err.detail = netErr.message;
-      throw err;
-    }
-    const text = await response.text();
-    if (!response.ok) {
-      if (response.status === 401) {
-        clearSession();
-        updateUi();
+    const isWfm = pathWithQuery.indexOf("workforcemanagement") !== -1;
+
+    for (let attempt = 1; ; attempt++) {
+      if (isWfm) await waitForWfmSlot();
+
+      let response;
+      try {
+        response = await fetch(API_BASE + "/" + pathWithQuery, {
+          headers: { Authorization: "Bearer " + token }
+        });
+      } catch (netErr) {
+        const err = new Error("Cannot reach Genesys Cloud. Check your internet connection or network settings.");
+        err.status = 0;
+        err.detail = netErr.message;
+        throw err;
       }
-      console.error("Genesys " + response.status + " on " + pathWithQuery + ":", text.slice(0, 500));
-      const err = new Error(friendlyFor(response.status, pathWithQuery));
-      err.status = response.status;
-      err.detail = text.slice(0, 500);
-      throw err;
+      const text = await response.text();
+
+      if (response.status === 429 && attempt < 4) {
+        const wait = retryDelaySeconds(text) + 2;
+        nextWfmSlot = Math.max(nextWfmSlot, Date.now() + wait * 1000);
+        showMessage("Genesys is limiting requests for a moment. Continuing automatically in " + wait + " s...");
+        await new Promise(r => setTimeout(r, wait * 1000));
+        continue;
+      }
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          clearSession();
+          updateUi();
+        }
+        console.error("Genesys " + response.status + " on " + pathWithQuery + ":", text.slice(0, 500));
+        const err = new Error(friendlyFor(response.status, pathWithQuery));
+        err.status = response.status;
+        err.detail = text.slice(0, 500);
+        throw err;
+      }
+      return JSON.parse(text);
     }
-    return JSON.parse(text);
   }
 
   // Reads every page of a Genesys list endpoint and returns all entities.
