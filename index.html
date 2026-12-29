@@ -149,6 +149,75 @@
     .threshold-key { display: inline-block; width: 22px; border-top: 2px dashed #18223a; margin: 0 4px; }
     .chart-note { font-size: 0.84rem; color: var(--muted); line-height: 1.5; margin: 10px 0 0 0; }
 
+    .stripes { position: absolute; inset: 0; display: flex; border-radius: 5px; overflow: hidden; }
+    .stripe { flex: 1; min-width: 0; }
+    .stripe-label { position: relative; z-index: 1; }
+    .no-print { }
+
+    /* Printing the absence chart: only the chart card is printed */
+    @media print {
+      .topbar, .tabs, .sidebar, .statusbar, .no-print { display: none !important; }
+      body { background: #fff; }
+      .layout { display: block; margin: 0; padding: 0; max-width: none; }
+      .panel { box-shadow: none; border: none; padding: 0; }
+      .chart-scroll { overflow: visible; }
+      .chart-wrap { border: none; }
+    }
+
+    /* Absence tab */
+    .headline { margin-top: 14px; font-size: 1.02rem; font-weight: 600; color: var(--navy); background: linear-gradient(90deg, #fff4ef, #f5f8ff); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+    .chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 16px 0 6px 0; }
+    .toggle-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+    .toolbar-note { font-size: 0.85rem; }
+    .zoom-group .btn { padding: 0.4rem 0.75rem; }
+    .chart-card { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: #fff; }
+    .chart-title { font-size: 0.98rem; font-weight: 650; color: var(--navy); }
+    .chart-sub { font-size: 0.85rem; color: var(--muted); margin: 3px 0 12px 0; }
+    .chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
+    .chart-main { min-width: 0; }
+    .chart-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .chart-scroll svg { display: block; }
+    .hit { cursor: pointer; }
+    .seg { transition: opacity 0.2s; }
+    .bar-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: growBar 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+    @keyframes growBar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    .overview-wrap { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 8px; }
+    .overview-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .overview { width: 100%; height: 56px; display: block; cursor: crosshair; touch-action: none; }
+    .legend-panel { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--soft); }
+    .legend-panel h4 { margin: 0 0 4px 0; font-size: 0.9rem; color: var(--navy); }
+    .legend-hint { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+    .legend-row { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; }
+    .legend-row:hover { background: #fff; }
+    .legend-row.is-hidden { opacity: 0.45; }
+    .legend-row input { margin: 0; cursor: pointer; }
+    .legend-swatch { flex: none; }
+    .legend-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .threshold-row { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+    .chart-foot, .chart-note { font-size: 0.84rem; color: var(--muted); line-height: 1.5; margin: 10px 0 0 0; }
+    .drill-card { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: #fff; }
+    .drill-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+    .drill-title { font-weight: 650; color: var(--navy); }
+    .drill-head .btn { margin-left: auto; }
+    .drill-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .drill-table th, .drill-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    .drill-table th { background: #f4f6fb; color: var(--navy); font-weight: 600; }
+    .progress-card { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: #fff; }
+    .progress-title { font-weight: 650; color: var(--navy); margin-bottom: 12px; }
+    .progress-track { height: 10px; background: #e8edf6; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #ff7a3d, #ff4f1f); border-radius: 999px; transition: width 0.4s ease; }
+    .progress-text { margin-top: 10px; font-size: 0.9rem; color: var(--text); }
+    .progress-note { margin-top: 6px; font-size: 0.8rem; color: var(--muted); }
+    .placeholder { color: var(--muted); padding: 48px 12px; text-align: center; font-size: 0.95rem; line-height: 1.5; }
+    @media (prefers-reduced-motion: reduce) {
+      .bar-grow { animation: none; }
+      .progress-fill { transition: none; }
+    }
+    @media (max-width: 1000px) {
+      .chart-grid { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 1000px) {
       .layout { grid-template-columns: 1fr; }
       .insights { grid-template-columns: repeat(2, 1fr); }
@@ -241,14 +310,19 @@
     </div>
 
     <div id="tabAbsence" hidden>
-      <div class="panel calendar-panel">
+      <div class="panel calendar-panel" id="absencePanel">
         <div class="cal-header">
           <div>
             <h2 class="cal-title">Absence in Management Unit</h2>
             <div class="cal-sub" id="absenceSubtitle">Select a Business Unit and a Management Unit to view absences.</div>
           </div>
-          <button class="btn btn-accent" id="refreshAbsenceBtn" disabled>Refresh data</button>
+          <div class="actions no-print">
+            <button class="btn btn-outline" id="pngBtn" disabled>Download PNG</button>
+            <button class="btn btn-outline" id="printBtn" disabled>Print / Save as PDF</button>
+            <button class="btn btn-accent" id="refreshAbsenceBtn" disabled>Refresh data</button>
+          </div>
         </div>
+        <div id="absenceHeadline" class="headline" hidden></div>
         <div class="insights" id="absenceKpis" hidden></div>
         <div id="absenceBody"></div>
       </div>
@@ -287,8 +361,7 @@
   const $ = id => document.getElementById(id);
 
   // Colours used for time off types in the legend and calendar
-  const PALETTE = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#db2777", "#0891b2",
-                   "#ca8a04", "#dc2626", "#4f46e5", "#65a30d", "#0d9488", "#be123c"];
+  const PALETTE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#B8860B", "#5C6B8A"];
 
   const CSV_HEADER = [
     "Agent Name", "Activity Code", "Date", "Full or Partial Day", "Paid or Unpaid",
@@ -420,6 +493,8 @@
     selectedMU = null;
     resetAgentAndTimeOff();
     closePicker();
+    agentCache.clear();
+    absenceCache = null;
     showMessage("Logged out.");
     updateUi();
   }
@@ -474,23 +549,60 @@
 
   // ---------- Genesys API calls ----------
   // Returns parsed JSON or throws an Error with a readable message
+  // Names the Genesys data a request was for, so error messages can say what failed
+  function describeEndpoint(path) {
+    if (/activitycodes/.test(path)) return "time off types (activity codes)";
+    if (/timeoffrequests/.test(path)) return "time off requests";
+    if (/managementunits/.test(path)) return "management units";
+    if (/businessunits/.test(path)) return "business units";
+    if (/users/.test(path)) return "users";
+    return "this data";
+  }
+
+  // Short explanation and next step for an HTTP status
+  function friendlyFor(status, path) {
+    switch (status) {
+      case 401: return "Your login session has expired. Click 'Log in to Genesys Cloud' to continue.";
+      case 403: return "Your user lacks permission to read " + describeEndpoint(path) +
+                       ". Ask your Genesys admin to grant access.";
+      case 404: return "This item was not found in Genesys. It may have been removed or renamed.";
+      case 400: return "Genesys did not accept the request. Check the selected period and try again.";
+      case 429: return "Too many requests were sent to Genesys. Wait a minute and try again.";
+      default:
+        return status >= 500
+          ? "Genesys is temporarily unavailable. Try again in a few minutes."
+          : "Genesys returned an unexpected error (" + status + "). Try again.";
+    }
+  }
+
+  // Returns parsed JSON, or throws an Error whose message is a short, readable explanation.
+  // The raw Genesys response is kept in err.detail and printed to the console.
   async function apiGet(pathWithQuery) {
     const token = getToken();
     if (!token) {
-      throw new Error("Your session has expired. Please log in again.");
+      throw new Error("Your login session has expired. Click 'Log in to Genesys Cloud' to continue.");
     }
-    const response = await fetch(API_BASE + "/" + pathWithQuery, {
-      headers: { Authorization: "Bearer " + token }
-    });
-    if (response.status === 401) {
-      clearSession();
-      updateUi();
-      throw new Error("Session expired. Please log in again.");
+    let response;
+    try {
+      response = await fetch(API_BASE + "/" + pathWithQuery, {
+        headers: { Authorization: "Bearer " + token }
+      });
+    } catch (netErr) {
+      const err = new Error("Cannot reach Genesys Cloud. Check your internet connection or network settings.");
+      err.status = 0;
+      err.detail = netErr.message;
+      throw err;
     }
     const text = await response.text();
     if (!response.ok) {
-      const err = new Error("Genesys returned " + response.status + ": " + text.slice(0, 300));
+      if (response.status === 401) {
+        clearSession();
+        updateUi();
+      }
+      console.error("Genesys " + response.status + " on " + pathWithQuery + ":", text.slice(0, 500));
+      const err = new Error(friendlyFor(response.status, pathWithQuery));
       err.status = response.status;
+      err.detail = text.slice(0, 500);
       throw err;
     }
     return JSON.parse(text);
@@ -692,11 +804,9 @@
   function pickManagementUnit(mu) {
     selectedMU = { id: mu.id, name: mu.name };
     resetAgentAndTimeOff();
-    if (activeTab === "absence") {
-      // The absence view works per Management Unit, so load it straight away
-      loadAbsence();
-      return;
-    }
+    // Load the absence data in the background, so it is ready when the tab is opened
+    loadAbsence({ silent: activeTab !== "absence" });
+    if (activeTab === "absence") return;
     showMessage("Management unit selected: " + mu.name + ". Now choose an agent.");
   }
 
@@ -710,14 +820,8 @@
       "Agents in " + mu.name,
       "agents",
       async progress => {
-        // 1. Agent IDs in the selected Management Unit
-        const members = await readAllPages(
-          "workforcemanagement/managementunits/" + mu.id + "/users",
-          progress
-        );
-        if (members.length === 0) return [];
-        // 2. Full records only for those agents (fast, in parallel)
-        return fetchUsersByIds(members.map(m => m.id), progress);
+        // Agents of this unit, read once and then kept for the session
+        return getAgentsOfMU(mu, progress);
       },
       pickAgent,
       "No agents found in " + mu.name + "."
@@ -1186,7 +1290,7 @@
   function paintDay(cell, requests) {
     const types = new Map();
     for (const r of requests) {
-      if (!types.has(r.typeId)) types.set(r.typeId, { color: colorFor(r.typeId), partial: r.partial, name: r.typeName });
+      if (!types.has(r.typeId)) types.set(r.typeId, { color: colorFor(r.typeId), partial: r.partial });
     }
     const items = [...types.values()];
 
@@ -1202,13 +1306,36 @@
         cell.classList.add("solid");
         cell.style.background = it.color;
       }
-    } else {
-      cell.classList.add("solid");
-      const n = items.length;
-      const stops = items.map((it, i) =>
-        it.color + " " + (i / n * 100).toFixed(2) + "% " + ((i + 1) / n * 100).toFixed(2) + "%");
-      cell.style.background = "linear-gradient(90deg, " + stops.join(", ") + ")";
+      return;
     }
+
+    // Several types: one stripe per type. A partial-day stripe is lighter and has its own
+    // dotted border, so it stays visible among the full-day stripes.
+    cell.classList.add("solid");
+    cell.style.position = "relative";
+    cell.style.overflow = "hidden";
+    const label = cell.textContent;
+    cell.textContent = "";
+
+    const layer = document.createElement("div");
+    layer.className = "stripes";
+    for (const it of items) {
+      const stripe = document.createElement("div");
+      stripe.className = "stripe";
+      if (it.partial) {
+        stripe.style.background = it.color + "77";
+        stripe.style.outline = "2px dotted #18223a";
+        stripe.style.outlineOffset = "-3px";
+      } else {
+        stripe.style.background = it.color;
+      }
+      layer.appendChild(stripe);
+    }
+    const number = document.createElement("span");
+    number.className = "stripe-label";
+    number.textContent = label;
+    cell.appendChild(layer);
+    cell.appendChild(number);
   }
 
   function buildMonth(year, month, showYear, dayMap) {
@@ -1492,103 +1619,165 @@
     if (name === "absence") renderAbsence();
   }
 
-  // ---------- absence in Management Unit ----------
+  // ---------- agents and absence in Management Unit ----------
 
-  // Reads every agent's time off in the selected Management Unit and counts, per day and
-  // per activity code, the approved full-day requests (one count per request per day).
-  async function loadAbsence() {
-    if (!selectedMU) { showMessage("Select a Management Unit first.", true); return; }
-    const period = readPeriod();
-    if (!period) return;
-    const mu = selectedMU;
-    periodFrom = period.from;
-    periodTo = period.to;
-    updateYearButtons();
-    $("refreshAbsenceBtn").disabled = true;
+  // Agents of a Management Unit: read once, then kept for the session
+  const agentCache = new Map();   // management unit id -> agent records
 
-    try {
-      await loadTimeOffTypes();   // activity code names and colours for the stacks
+  async function getAgentsOfMU(mu, onProgress) {
+    if (agentCache.has(mu.id)) return agentCache.get(mu.id).slice();
+    const members = await readAllPages(
+      "workforcemanagement/managementunits/" + mu.id + "/users",
+      onProgress
+    );
+    const agents = members.length ? await fetchUsersByIds(members.map(m => m.id), onProgress) : [];
+    agentCache.set(mu.id, agents);
+    return agents.slice();
+  }
 
-      showMessage("Reading agents in " + mu.name + "...");
-      const members = await readAllPages(
-        "workforcemanagement/managementunits/" + mu.id + "/users",
-        n => showMessage("Reading agents... " + n + " read so far")
-      );
+  let absenceRun = 0;            // identifies the latest request, so older results are ignored
+  let absenceLoading = false;
+  let absenceProgress = { pct: 0, text: "" };
+  const absenceView = {
+    granularity: "day",          // "day" | "week" | "month"
+    includePartial: false,       // partial-day absences included in the counts
+    zoom: 1,                     // 1 to 6
+    viewFrom: "",                // sub-period shown (set by the brush)
+    viewTo: "",
+    hidden: new Set(),           // activity codes hidden with the legend checkboxes
+    drill: null                  // { from, to, label } for the agents-absent table
+  };
 
-      const byDay = new Map();      // day -> Map(typeId -> count)
-      const typeNames = new Map();  // typeId -> name
-      let failed = 0;
-      let requestsRead = 0;
-      const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
-      const BATCH = 5;
+  function resetAbsenceView(c) {
+    absenceView.viewFrom = c.from;
+    absenceView.viewTo = c.to;
+    absenceView.hidden = new Set();
+    absenceView.drill = null;
+  }
 
-      for (let i = 0; i < members.length; i += BATCH) {
-        const batch = members.slice(i, i + BATCH);
-        showMessage("Reading time off for agents " + (i + 1) + " to " +
-                    Math.min(i + BATCH, members.length) + " of " + members.length + "...");
-        const results = await Promise.allSettled(
-          batch.map(m => fetchAllTimeOffRequests(base(m.id), period.from, period.to))
-        );
-        for (const res of results) {
-          if (res.status === "rejected") {
-            if (/session/i.test(res.reason.message)) throw res.reason;
-            failed++;
-            continue;
-          }
-          for (const raw of res.value) {
-            requestsRead++;
-            const r = normalizeRequest(raw);
-            if (!/^approved$/i.test(r.status) || r.partial) continue;
-            typeNames.set(r.typeId, r.typeName);
-            for (const e of r.entries) {
-              if (e.date < period.from || e.date > period.to) continue;
-              if (!byDay.has(e.date)) byDay.set(e.date, new Map());
-              const perType = byDay.get(e.date);
-              perType.set(r.typeId, (perType.get(r.typeId) || 0) + 1);
-            }
-          }
-        }
-      }
-
-      absenceCache = {
-        muId: mu.id, muName: mu.name, from: period.from, to: period.to,
-        byDay, typeNames, agents: members.length, failed, requestsRead
-      };
-      renderAbsence();
-      const total = absenceTotal(absenceCache);
-      showMessage("Read " + members.length + " agents and " + requestsRead + " time off requests. " +
-                  total + " approved full-day absences in " + mu.name + "." +
-                  (failed ? " " + failed + " agent(s) could not be read." : ""), failed > 0);
-    } catch (err) {
-      showMessage("Could not load absence. " + err.message, true);
-      console.error(err);
-    } finally {
-      updateButtons();
+  // ---------- day helpers ----------
+  function dayKeysBetween(from, to) {
+    const out = [];
+    const d = parseDateInput(from);
+    const last = parseDateInput(to);
+    let guard = 0;
+    while (d <= last && guard++ < 800) {
+      out.push(keyOf(d.getFullYear(), d.getMonth(), d.getDate()));
+      d.setDate(d.getDate() + 1);
     }
+    return out;
   }
 
-  // Total of one day across all activity codes
-  function dayTotal(c, key) {
-    const perType = c.byDay.get(key);
-    if (!perType) return 0;
+  function viewDays(c) {
+    return dayKeysBetween(absenceView.viewFrom || c.from, absenceView.viewTo || c.to);
+  }
+
+  function formatDay(key) {
+    return parseDateInput(key).toLocaleDateString(undefined, {
+      weekday: "short", day: "numeric", month: "short", year: "numeric"
+    });
+  }
+
+  function shortDay(key) {
+    const d = parseDateInput(key);
+    return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 3);
+  }
+
+  function dayWithWeekday(key) {
+    return parseDateInput(key).toLocaleDateString(undefined, { weekday: "short" }) + " " + shortDay(key);
+  }
+
+  function mondayKey(key) {
+    const d = parseDateInput(key);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return keyOf(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  // Groups the days of the view into day, week (Monday start) or month buckets
+  function buildBuckets(days, g) {
+    const out = [];
+    let last = null;
+    for (const day of days) {
+      const k = g === "week" ? mondayKey(day) : g === "month" ? day.slice(0, 7) : day;
+      if (k !== last) { out.push({ key: k, keys: [] }); last = k; }
+      out[out.length - 1].keys.push(day);
+    }
+    return out;
+  }
+
+  function bucketLabel(b, g) {
+    if (g === "day") return formatDay(b.keys[0]);
+    if (g === "week") return "Week of " + shortDay(mondayKey(b.keys[0]));
+    const d = parseDateInput(b.keys[0]);
+    return MONTHS[d.getMonth()] + " " + d.getFullYear();
+  }
+
+  // ---------- counts ----------
+  // Approved absences on one day for one activity code (partial days only if included)
+  function countFor(c, day, typeId) {
+    const perType = c.byDay.get(day);
+    const cell = perType && perType.get(typeId);
+    if (!cell) return 0;
+    return cell.full + (absenceView.includePartial ? cell.partial : 0);
+  }
+
+  function dayTotal(c, day, types) {
+    return types.reduce((s, t) => s + countFor(c, day, t.typeId), 0);
+  }
+
+  function absenceTotal(c, days) {
     let sum = 0;
-    for (const v of perType.values()) sum += v;
+    for (const day of days) {
+      const perType = c.byDay.get(day);
+      if (!perType) continue;
+      for (const typeId of perType.keys()) sum += countFor(c, day, typeId);
+    }
     return sum;
   }
 
-  function absenceTotal(c) {
-    let sum = 0;
-    for (const perType of c.byDay.values()) for (const v of perType.values()) sum += v;
-    return sum;
-  }
-
-  // Activity codes in the period, largest first (same order in every stack)
-  function orderedTypes(c) {
+  // Activity codes with absences in the days, largest first
+  function orderedTypes(c, days, onlyVisible) {
     const totals = new Map();
-    for (const perType of c.byDay.values()) {
-      for (const [typeId, v] of perType) totals.set(typeId, (totals.get(typeId) || 0) + v);
+    for (const day of days) {
+      const perType = c.byDay.get(day);
+      if (!perType) continue;
+      for (const typeId of perType.keys()) {
+        totals.set(typeId, (totals.get(typeId) || 0) + countFor(c, day, typeId));
+      }
     }
-    return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([typeId, total]) => ({ typeId, total }));
+    let list = [...totals.entries()]
+      .filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([typeId, total]) => ({ typeId, total }));
+    if (onlyVisible) list = list.filter(t => !absenceView.hidden.has(t.typeId));
+    return list;
+  }
+
+  // ---------- colour and pattern (same palette as the calendar) ----------
+  // Each activity code keeps its colour everywhere. The pattern is a second cue for
+  // people who cannot tell colours apart.
+  function patternFor(typeId) {
+    return Math.max(0, PALETTE.indexOf(colorFor(typeId))) % 4;
+  }
+
+  function buildPatterns(defs) {
+    const shapes = [
+      () => svgEl("path", { d: "M0 6 L6 0", stroke: "rgba(255,255,255,0.7)", "stroke-width": 1.3, fill: "none" }),
+      () => svgEl("circle", { cx: 3, cy: 3, r: 1.1, fill: "rgba(255,255,255,0.8)" }),
+      () => svgEl("path", { d: "M0 3 H6", stroke: "rgba(255,255,255,0.7)", "stroke-width": 1.3, fill: "none" }),
+      () => svgEl("path", { d: "M0 0 L6 6 M6 0 L0 6", stroke: "rgba(255,255,255,0.55)", "stroke-width": 0.9, fill: "none" })
+    ];
+    shapes.forEach((make, i) => {
+      const p = svgEl("pattern", { id: "pat" + i, width: 6, height: 6, patternUnits: "userSpaceOnUse" });
+      p.appendChild(make());
+      defs.appendChild(p);
+    });
+  }
+
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
   }
 
   // Rounds the largest value up to a clean axis maximum and step
@@ -1602,53 +1791,170 @@
     return { max: Math.ceil(max / step) * step, step };
   }
 
-  function svgEl(tag, attrs) {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const k in attrs) node.setAttribute(k, attrs[k]);
-    return node;
+  // ---------- loading ----------
+  function formatEta(seconds) {
+    if (seconds < 60) return Math.max(1, Math.round(seconds)) + " s";
+    return Math.round(seconds / 60) + " min";
   }
 
-  // Every YYYY-MM-DD key from `from` to `to`, inclusive
-  function dayKeysBetween(from, to) {
-    const out = [];
-    const d = parseDateInput(from);
-    const last = parseDateInput(to);
-    let guard = 0;
-    while (d <= last && guard++ < 800) {
-      out.push(keyOf(d.getFullYear(), d.getMonth(), d.getDate()));
-      d.setDate(d.getDate() + 1);
+  // Reads every agent's time off in the selected Management Unit and counts approved
+  // absences per day and activity code, split into full and partial days.
+  // With { silent: true } it runs in the background and does not change the status bar.
+  async function loadAbsence(options) {
+    const silent = !!(options && options.silent);
+    const say = text => { if (!silent) showMessage(text); };
+
+    if (!selectedMU) {
+      if (!silent) showMessage("Select a Management Unit first.", true);
+      return;
     }
-    return out;
+    const period = readPeriod();
+    if (!period) return;
+    const mu = selectedMU;
+    periodFrom = period.from;
+    periodTo = period.to;
+    updateYearButtons();
+
+    const run = ++absenceRun;
+    const started = Date.now();
+    absenceLoading = true;
+    absenceProgress = { pct: 4, text: "Reading agents in " + mu.name + "..." };
+    renderAbsence();
+    $("refreshAbsenceBtn").disabled = true;
+    say("Reading agents in " + mu.name + "...");
+
+    try {
+      await loadTimeOffTypes();   // activity code names for the legend
+
+      const agents = await getAgentsOfMU(mu, n => say("Reading agents... " + n + " read so far"));
+      if (run !== absenceRun) return;
+
+      const total = agents.length;
+      const byDay = new Map();      // day -> Map(typeId -> { full, partial })
+      const typeNames = new Map();  // typeId -> name
+      const details = new Map();    // day -> [{ agent, typeId, typeName, partial }]
+      let failed = 0;
+      let requestsRead = 0;
+      const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
+      const BATCH = 5;
+
+      for (let i = 0; i < total; i += BATCH) {
+        const batch = agents.slice(i, i + BATCH);
+        const elapsed = (Date.now() - started) / 1000;
+        const eta = i > 0 ? (elapsed / i) * (total - i) : null;
+        const text = "Reading time off: " + i + " of " + total + " agents" +
+                     (eta !== null ? " \u00b7 about " + formatEta(eta) + " left" : "");
+        absenceProgress = { pct: 8 + Math.round(88 * i / Math.max(total, 1)), text };
+        renderAbsence();
+        say(text);
+
+        const results = await Promise.allSettled(
+          batch.map(a => fetchAllTimeOffRequests(base(a.id), period.from, period.to))
+        );
+        if (run !== absenceRun) return;
+
+        results.forEach((res, j) => {
+          if (res.status === "rejected") {
+            if (/session/i.test(res.reason.message)) throw res.reason;
+            failed++;
+            return;
+          }
+          const agentName = labelOf(batch[j]);
+          for (const raw of res.value) {
+            requestsRead++;
+            const r = normalizeRequest(raw);
+            if (!/^approved$/i.test(r.status)) continue;
+            typeNames.set(r.typeId, r.typeName);
+            for (const e of r.entries) {
+              if (e.date < period.from || e.date > period.to) continue;
+              if (!byDay.has(e.date)) byDay.set(e.date, new Map());
+              const perType = byDay.get(e.date);
+              const cell = perType.get(r.typeId) || { full: 0, partial: 0 };
+              if (r.partial) cell.partial++; else cell.full++;
+              perType.set(r.typeId, cell);
+              if (!details.has(e.date)) details.set(e.date, []);
+              details.get(e.date).push({ agent: agentName, typeId: r.typeId, typeName: r.typeName, partial: r.partial });
+            }
+          }
+        });
+      }
+
+      if (run !== absenceRun) return;
+
+      absenceCache = {
+        muId: mu.id, muName: mu.name, from: period.from, to: period.to,
+        byDay, typeNames, details, agents: total, failed, requestsRead,
+        generatedAt: new Date()
+      };
+      resetAbsenceView(absenceCache);
+      absenceLoading = false;
+      renderAbsence();
+
+      say("Read " + total + " agents and " + requestsRead + " time off requests. " +
+          absenceTotal(absenceCache, dayKeysBetween(period.from, period.to)) +
+          " approved absences in " + mu.name + "." +
+          (failed ? " " + failed + " agent(s) could not be read." : ""));
+      if (failed) showMessage("Absence data loaded, but " + failed + " agent(s) could not be read.", true);
+    } catch (err) {
+      if (run === absenceRun) {
+        absenceLoading = false;
+        showMessage("Could not load absence. " + err.message, true);
+        renderAbsence();
+      }
+      console.error(err);
+    } finally {
+      if (run === absenceRun) absenceLoading = false;
+      updateButtons();
+    }
   }
 
-  function formatDay(key) {
-    return parseDateInput(key).toLocaleDateString(undefined, {
-      weekday: "short", day: "numeric", month: "short", year: "numeric"
-    });
+  // ---------- chart ----------
+  function fmtValue(x) {
+    return Number.isInteger(x) ? String(x) : x.toFixed(1);
   }
 
-  // Stacked bar chart: X = days in the period, Y = approved full-day absences,
-  // each bar split by activity code. A dashed line marks the number of agents in the unit.
-  function drawAbsenceChart(c, days) {
-    const types = orderedTypes(c);
-    const totals = days.map(k => dayTotal(c, k));
-    const maxStack = Math.max(0, ...totals);
-    const ticks = niceTicks(Math.max(maxStack, c.agents));
-
-    const slot = Math.max(6, Math.min(20, Math.floor(1100 / Math.max(days.length, 1))));
-    const left = 52, right = 12, top = 14, bottom = 46;
-    const plotW = days.length * slot;
-    const plotH = 300;
+  // Stacked bars: one segment per activity code. X = days, weeks or months. Y = absences
+  // (per day when grouped). A dashed line marks the number of agents in the unit.
+  function drawAbsenceChart(c, buckets, types) {
+    const g = absenceView.granularity;
+    const n = Math.max(buckets.length, 1);
+    const minSlot = g === "day" ? 6 : g === "week" ? 22 : 36;
+    const maxSlot = g === "day" ? 26 : g === "week" ? 60 : 90;
+    const base = Math.min(maxSlot, Math.max(minSlot, Math.floor(1000 / n)));
+    const slot = Math.max(minSlot, Math.round(base * absenceView.zoom));
+    const left = 56, right = 16, top = 16, plotH = 300, bottom = 74;
+    const plotW = n * slot;
     const W = left + plotW + right;
     const H = top + plotH + bottom;
+
+    const values = buckets.map(b => types.map(t => {
+      let s = 0;
+      for (const day of b.keys) s += countFor(c, day, t.typeId);
+      return s / b.keys.length;
+    }));
+    const totals = values.map(v => v.reduce((a, x) => a + x, 0));
+    const ticks = niceTicks(Math.max(0, ...totals, c.agents));
     const yOf = v => top + plotH - (v / ticks.max) * plotH;
 
     const svg = svgEl("svg", {
       width: W, height: H, viewBox: "0 0 " + W + " " + H,
-      role: "img", "aria-label": "Stacked bar chart of approved full-day absences per day"
+      role: "img", "aria-label": "Stacked bar chart of approved absences"
     });
+    const defs = svgEl("defs", {});
+    buildPatterns(defs);
+    svg.appendChild(defs);
 
-    // Horizontal gridlines and Y-axis values
+    // Weekend shading (day view only)
+    if (g === "day") {
+      buckets.forEach((b, i) => {
+        const dow = parseDateInput(b.keys[0]).getDay();
+        if (dow === 0 || dow === 6) {
+          svg.appendChild(svgEl("rect", { x: left + i * slot, y: top, width: slot, height: plotH, fill: "#eef2f8" }));
+        }
+      });
+    }
+
+    // Gridlines and Y-axis values
     for (let v = 0; v <= ticks.max; v += ticks.step) {
       const y = yOf(v);
       svg.appendChild(svgEl("line", {
@@ -1659,146 +1965,579 @@
       label.textContent = v;
       svg.appendChild(label);
     }
-
-    // Y-axis title
     const yTitle = svgEl("text", {
       transform: "translate(14," + (top + plotH / 2) + ") rotate(-90)",
       "text-anchor": "middle", "font-size": 12, fill: "#18223a", "font-weight": 600
     });
-    yTitle.textContent = "Approved full-day absences";
+    yTitle.textContent = g === "day" ? "Absences" : "Absences per day (average)";
     svg.appendChild(yTitle);
 
-    // Stacked bars, one per day, one segment per activity code
-    days.forEach((key, i) => {
-      const perType = c.byDay.get(key);
-      if (!perType) return;
-      const x = left + i * slot + slot * 0.18;
-      const width = slot * 0.64;
+    // Stacked bars
+    buckets.forEach((b, i) => {
+      const x = left + i * slot;
+      const bx = x + slot * 0.17;
+      const bw = slot * 0.66;
+      const delay = Math.min(i * 6, 500);
       let acc = 0;
-      const parts = [];
-      for (const t of types) {
-        const v = perType.get(t.typeId) || 0;
-        if (!v) continue;
+      types.forEach((t, ti) => {
+        const v = values[i][ti];
+        if (v <= 0) return;
         const yTop = yOf(acc + v);
-        const yBottom = yOf(acc);
-        const rect = svgEl("rect", {
-          x, y: yTop, width, height: yBottom - yTop,
-          fill: colorFor(t.typeId), stroke: "#ffffff", "stroke-width": 0.6, class: "bar-rect"
-        });
-        svg.appendChild(rect);
-        parts.push(c.typeNames.get(t.typeId) + ": " + v);
+        const h = yOf(acc) - yTop;
+        const seg = svgEl("g", { class: "seg bar-grow", "data-type": t.typeId, style: "animation-delay:" + delay + "ms" });
+        seg.appendChild(svgEl("rect", {
+          x: bx, y: yTop, width: bw, height: h,
+          fill: colorFor(t.typeId), stroke: "#ffffff", "stroke-width": 0.6
+        }));
+        seg.appendChild(svgEl("rect", {
+          x: bx, y: yTop, width: bw, height: h,
+          fill: "url(#pat" + patternFor(t.typeId) + ")", "pointer-events": "none"
+        }));
+        svg.appendChild(seg);
         acc += v;
-      }
-      const title = svgEl("title", {});
-      title.textContent = formatDay(key) + " - " + acc + " absence" + (acc === 1 ? "" : "s") + " (" + parts.join(", ") + ")";
-      svg.lastChild.parentNode.appendChild(title);
+      });
+
+      // Invisible column per bucket: hover tooltip and click for the drill-down
+      const hit = svgEl("rect", { x, y: top, width: slot, height: plotH, fill: "transparent", class: "hit" });
+      const parts = types
+        .map((t, ti) => values[i][ti] > 0 ? (c.typeNames.get(t.typeId) + " " + fmtValue(values[i][ti])) : null)
+        .filter(Boolean);
+      const tip = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      tip.textContent = bucketLabel(b, g) + ": " + fmtValue(totals[i]) +
+        (g === "day" ? " absences" : " absences per day") +
+        (parts.length ? " (" + parts.join(", ") + ")" : "") + ". Click for details.";
+      hit.appendChild(tip);
+      hit.addEventListener("click", () => {
+        absenceView.drill = { from: b.keys[0], to: b.keys[b.keys.length - 1], label: bucketLabel(b, g) };
+        renderAbsence();
+      });
+      svg.appendChild(hit);
     });
 
-    // Threshold: number of agents in the Management Unit
+    // X-axis labels: Mondays for days, every label for weeks and months, and month names below
+    const labelEvery = g === "week" ? Math.max(1, Math.ceil(46 / slot)) : 1;
+    buckets.forEach((b, i) => {
+      const x = left + i * slot;
+      const d = parseDateInput(b.keys[0]);
+      const monthChanged = i === 0 || buckets[i - 1].keys[0].slice(0, 7) !== b.keys[0].slice(0, 7);
+      let show = true;
+      if (g === "day") show = d.getDay() === 1;
+      if (g === "week") show = i % labelEvery === 0;
+      if (show) {
+        svg.appendChild(svgEl("line", { x1: x, x2: x, y1: top + plotH, y2: top + plotH + 5, stroke: "#9aa6bd" }));
+        const t = svgEl("text", { x: x + 2, y: top + plotH + 18, "font-size": 11, fill: "#66728a" });
+        t.textContent = g === "month"
+          ? MONTHS[d.getMonth()].slice(0, 3)
+          : g === "week" ? shortDay(mondayKey(b.keys[0])) : shortDay(b.keys[0]);
+        svg.appendChild(t);
+      }
+      if (g !== "month" && monthChanged) {
+        const t = svgEl("text", { x: x + 2, y: top + plotH + 36, "font-size": 11, "font-weight": 600, fill: "#18223a" });
+        t.textContent = MONTHS[d.getMonth()] + (i === 0 || d.getMonth() === 0 ? " " + d.getFullYear() : "");
+        svg.appendChild(t);
+      }
+      if (g === "month" && (i === 0 || d.getMonth() === 0)) {
+        const t = svgEl("text", { x: x + 2, y: top + plotH + 36, "font-size": 11, "font-weight": 600, fill: "#18223a" });
+        t.textContent = String(d.getFullYear());
+        svg.appendChild(t);
+      }
+    });
+
+    // Threshold: agents in the unit (labelled in the legend, not on the bars)
     const yAgents = yOf(c.agents);
     svg.appendChild(svgEl("line", {
       x1: left, x2: left + plotW, y1: yAgents, y2: yAgents,
       stroke: "#18223a", "stroke-width": 2, "stroke-dasharray": "7 5"
     }));
-    const agentLabel = svgEl("text", {
-      x: left + 6, y: yAgents - 6, "font-size": 11, "font-weight": 600, fill: "#18223a",
-      stroke: "#ffffff", "stroke-width": 4, "paint-order": "stroke"
-    });
-    agentLabel.textContent = "Agents in unit: " + c.agents;
-    svg.appendChild(agentLabel);
 
-    // Month labels on the X axis (the year is shown on the first label and each January)
-    days.forEach((key, i) => {
-      if (!key.endsWith("-01") && i !== 0) return;
-      const x = left + i * slot;
-      const month = Number(key.slice(5, 7)) - 1;
-      svg.appendChild(svgEl("line", { x1: x, x2: x, y1: top + plotH, y2: top + plotH + 5, stroke: "#9aa6bd" }));
-      const label = svgEl("text", { x: x + 2, y: top + plotH + 18, "font-size": 11, fill: "#66728a" });
-      label.textContent = MONTHS[month].slice(0, 3) + (month === 0 || i === 0 ? " " + key.slice(0, 4) : "");
-      svg.appendChild(label);
-    });
-
-    // X-axis title
     const xTitle = svgEl("text", {
       x: left + plotW / 2, y: H - 6, "text-anchor": "middle", "font-size": 12, fill: "#18223a", "font-weight": 600
     });
-    xTitle.textContent = "Day (" + days.length + " days in the selected period)";
+    xTitle.textContent = g === "day" ? "Day" : g === "week" ? "Week (starting Monday)" : "Month";
     svg.appendChild(xTitle);
 
+    return svg;
+  }
+
+  // Overview strip: all days of the period, drag to choose a sub-period (brush)
+  function buildOverview(c, allDays, types) {
+    const n = Math.max(allDays.length, 1);
+    const W = 1000, H = 56;
+    const barW = W / n;
+    const totals = allDays.map(d => dayTotal(c, d, types));
+    const max = Math.max(1, ...totals);
+
+    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "none", class: "overview" });
+    allDays.forEach((d, i) => {
+      const h = (totals[i] / max) * (H - 4);
+      svg.appendChild(svgEl("rect", {
+        x: i * barW + barW * 0.15, y: H - h, width: Math.max(barW * 0.7, 0.8), height: h, fill: "#b9c5dc"
+      }));
+    });
+
+    const sel = svgEl("rect", { x: 0, y: 0, width: 0, height: H, fill: "rgba(255,79,31,0.16)", stroke: "#ff4f1f", "stroke-width": 1.5 });
+    const i0 = Math.max(0, allDays.indexOf(absenceView.viewFrom));
+    const i1 = Math.max(i0, allDays.indexOf(absenceView.viewTo));
+    sel.setAttribute("x", i0 * barW);
+    sel.setAttribute("width", (i1 - i0 + 1) * barW);
+    svg.appendChild(sel);
+
+    let start = null;
+    const idxAt = e => {
+      const r = svg.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * W;
+      return Math.min(n - 1, Math.max(0, Math.floor(x / barW)));
+    };
+    const draw = (a, b) => {
+      sel.setAttribute("x", Math.min(a, b) * barW);
+      sel.setAttribute("width", (Math.abs(b - a) + 1) * barW);
+    };
+    svg.addEventListener("pointerdown", e => {
+      start = idxAt(e);
+      svg.setPointerCapture(e.pointerId);
+      draw(start, start);
+    });
+    svg.addEventListener("pointermove", e => { if (start !== null) draw(start, idxAt(e)); });
+    svg.addEventListener("pointerup", e => {
+      if (start === null) return;
+      const end = idxAt(e);
+      const a = Math.min(start, end), b = Math.max(start, end);
+      start = null;
+      absenceView.viewFrom = allDays[a];
+      absenceView.viewTo = allDays[b];
+      absenceView.drill = null;
+      renderAbsence();
+    });
+    svg.addEventListener("dblclick", () => {
+      absenceView.viewFrom = absenceCache.from;
+      absenceView.viewTo = absenceCache.to;
+      absenceView.drill = null;
+      renderAbsence();
+    });
+
+    const wrap = el("div", "overview-wrap");
+    wrap.appendChild(el("div", "overview-label",
+      "Overview of the period: drag across the bars to choose a sub-period. Double-click for the full period."));
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
+  // Highlights one activity code in the chart; the others fade
+  function highlightType(typeId) {
+    document.querySelectorAll("#absenceChart .seg").forEach(seg => {
+      seg.style.opacity = !typeId || seg.dataset.type === typeId ? "" : "0.18";
+    });
+  }
+
+  function legendSwatch(typeId) {
+    const s = svgEl("svg", { width: 14, height: 14, viewBox: "0 0 14 14", class: "legend-swatch" });
+    s.appendChild(svgEl("rect", { x: 0, y: 0, width: 14, height: 14, rx: 3, fill: colorFor(typeId) }));
+    s.appendChild(svgEl("rect", { x: 0, y: 0, width: 14, height: 14, rx: 3, fill: "url(#pat" + patternFor(typeId) + ")" }));
+    return s;
+  }
+
+  function legendLine() {
+    const s = svgEl("svg", { width: 14, height: 14, viewBox: "0 0 14 14", class: "legend-swatch" });
+    s.appendChild(svgEl("line", { x1: 0, y1: 7, x2: 14, y2: 7, stroke: "#18223a", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+    return s;
+  }
+
+  // Legend beside the chart: checkboxes show or hide a code, hovering highlights it
+  function legendPanel(c, days, allTypes) {
+    const panel = el("div", "legend-panel");
+    panel.appendChild(el("h4", null, "Activity codes"));
+    panel.appendChild(el("div", "legend-hint", "Tick to show or hide. Hover to highlight in the chart."));
+
+    for (const t of allTypes) {
+      const hidden = absenceView.hidden.has(t.typeId);
+      const row = el("label", "legend-row" + (hidden ? " is-hidden" : ""));
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = !hidden;
+      box.addEventListener("change", () => {
+        if (box.checked) absenceView.hidden.delete(t.typeId); else absenceView.hidden.add(t.typeId);
+        renderAbsence();
+      });
+      row.appendChild(box);
+      row.appendChild(legendSwatch(t.typeId));
+      row.appendChild(el("span", "legend-name", c.typeNames.get(t.typeId) || "Unknown"));
+      const count = days.reduce((s, d) => s + countFor(c, d, t.typeId), 0);
+      row.appendChild(el("span", "legend-count", String(count)));
+      row.addEventListener("mouseenter", () => highlightType(t.typeId));
+      row.addEventListener("mouseleave", () => highlightType(""));
+      panel.appendChild(row);
+    }
+
+    const threshold = el("div", "legend-row threshold-row");
+    threshold.appendChild(legendLine());
+    threshold.appendChild(el("span", "legend-name", "Agents in unit (" + c.agents + ")"));
+    panel.appendChild(threshold);
+    return panel;
+  }
+
+  // Granularity, partial-day switch, zoom and the current view
+  function toolbar(c) {
+    const bar = el("div", "chart-toolbar no-print");
+
+    const seg = el("div", "seg");
+    for (const [key, label] of [["day", "Day"], ["week", "Week"], ["month", "Month"]]) {
+      const b = el("button", absenceView.granularity === key ? "active" : "", label);
+      b.addEventListener("click", () => {
+        absenceView.granularity = key;
+        absenceView.drill = null;
+        renderAbsence();
+      });
+      seg.appendChild(b);
+    }
+    bar.appendChild(seg);
+
+    const partialLabel = el("label", "toggle-check");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = absenceView.includePartial;
+    box.addEventListener("change", () => {
+      absenceView.includePartial = box.checked;
+      absenceView.drill = null;
+      renderAbsence();
+    });
+    partialLabel.appendChild(box);
+    partialLabel.appendChild(document.createTextNode(" Include partial-day absences"));
+    bar.appendChild(partialLabel);
+
+    const zoom = el("div", "actions zoom-group");
+    const out = el("button", "btn btn-outline", "\u2212");
+    const inn = el("button", "btn btn-outline", "+");
+    const full = el("button", "btn btn-outline", "Full period");
+    out.disabled = absenceView.zoom <= 1;
+    inn.disabled = absenceView.zoom >= 6;
+    out.addEventListener("click", () => { absenceView.zoom = Math.max(1, absenceView.zoom / 1.5); renderAbsence(); });
+    inn.addEventListener("click", () => { absenceView.zoom = Math.min(6, absenceView.zoom * 1.5); renderAbsence(); });
+    full.addEventListener("click", () => {
+      absenceView.viewFrom = absenceCache.from;
+      absenceView.viewTo = absenceCache.to;
+      absenceView.zoom = 1;
+      renderAbsence();
+    });
+    zoom.append(out, inn, full);
+    bar.appendChild(zoom);
+
+    bar.appendChild(el("span", "muted toolbar-note",
+      "Showing " + absenceView.viewFrom + " to " + absenceView.viewTo + ". Scroll sideways to pan."));
+    return bar;
+  }
+
+  // Agents absent in the clicked period, with their activity codes
+  function drillCard(c, days) {
+    const d = absenceView.drill;
+    const rows = [];
+    for (const day of days) {
+      if (day < d.from || day > d.to) continue;
+      for (const e of c.details.get(day) || []) {
+        if (e.partial && !absenceView.includePartial) continue;
+        if (absenceView.hidden.has(e.typeId)) continue;
+        rows.push({ day, agent: e.agent, type: e.typeName, partial: e.partial });
+      }
+    }
+    rows.sort((a, b) => a.day.localeCompare(b.day) || a.agent.localeCompare(b.agent));
+    const agents = new Set(rows.map(r => r.agent)).size;
+
+    const card = el("div", "drill-card");
+    const head = el("div", "drill-head");
+    head.appendChild(el("div", "drill-title", "Absent: " + d.label));
+    head.appendChild(el("div", "muted", rows.length + " absences from " + agents + " agents"));
+    const close = el("button", "btn btn-text", "Close");
+    close.addEventListener("click", () => { absenceView.drill = null; renderAbsence(); });
+    head.appendChild(close);
+    card.appendChild(head);
+
+    if (rows.length === 0) {
+      card.appendChild(el("div", "muted", "No absences match the current filters."));
+      return card;
+    }
+    const table = document.createElement("table");
+    table.className = "drill-table";
+    const headRow = document.createElement("tr");
+    ["Date", "Agent", "Activity code", "Length"].forEach(h => {
+      const th = document.createElement("th");
+      th.textContent = h;
+      headRow.appendChild(th);
+    });
+    table.appendChild(headRow);
+    rows.slice(0, 500).forEach(r => {
+      const tr = document.createElement("tr");
+      [shortDay(r.day), r.agent, r.type, r.partial ? "Partial day" : "Full day"].forEach(v => {
+        const td = document.createElement("td");
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    card.appendChild(table);
+    if (rows.length > 500) card.appendChild(el("div", "muted", "Showing the first 500 of " + rows.length + " rows."));
+    return card;
+  }
+
+  function chartCard(c, days, allDays, buckets, types, allTypes) {
+    const g = absenceView.granularity;
+    const card = el("div", "chart-card");
+    card.appendChild(el("div", "chart-title",
+      g === "day" ? "Approved absences per day, by activity code"
+      : g === "week" ? "Average absences per day, by week, by activity code"
+      : "Average absences per day, by month, by activity code"));
+    card.appendChild(el("div", "chart-sub",
+      c.muName + "  \u00b7  " + absenceView.viewFrom + " to " + absenceView.viewTo +
+      "  \u00b7  " + (absenceView.includePartial ? "full and partial days" : "full days only")));
+
+    const grid = el("div", "chart-grid");
+    const main = el("div", "chart-main");
     const scroll = el("div", "chart-scroll");
-    scroll.appendChild(svg);
-    return scroll;
+    scroll.id = "absenceChart";
+    scroll.appendChild(drawAbsenceChart(c, buckets, types));
+    main.appendChild(scroll);
+    main.appendChild(buildOverview(c, allDays, types));
+    grid.appendChild(main);
+    grid.appendChild(legendPanel(c, days, allTypes));
+    card.appendChild(grid);
+    card.appendChild(el("div", "chart-foot",
+      "Each bar is split by activity code. The dashed line is the number of agents in the unit. " +
+      "Click a bar to see who is absent in that period."));
+    return card;
+  }
+
+  function emptyState(text) {
+    return el("div", "placeholder", text);
+  }
+
+  function progressCard() {
+    const card = el("div", "progress-card");
+    card.appendChild(el("div", "progress-title", "Reading absence data for " + selectedMU.name));
+    const track = el("div", "progress-track");
+    const fill = el("div", "progress-fill");
+    fill.style.width = Math.max(3, absenceProgress.pct) + "%";
+    track.appendChild(fill);
+    card.appendChild(track);
+    card.appendChild(el("div", "progress-text", absenceProgress.text || "Starting..."));
+    card.appendChild(el("div", "progress-note", "You can keep working in the calendar tab while this runs."));
+    return card;
+  }
+
+  function setExportButtons(on) {
+    $("pngBtn").disabled = !on;
+    $("printBtn").disabled = !on;
   }
 
   function renderAbsence() {
-    const kpis = $("absenceKpis");
     const body = $("absenceBody");
+    const headline = $("absenceHeadline");
+    const kpis = $("absenceKpis");
+    body.innerHTML = "";
     kpis.innerHTML = "";
     kpis.hidden = true;
-    body.innerHTML = "";
+    headline.hidden = true;
 
     if (!selectedMU) {
       $("absenceSubtitle").textContent = "Select a Business Unit and a Management Unit to view absences.";
-      body.appendChild(el("div", "placeholder", "Choose a Business Unit and a Management Unit in step 1."));
+      setExportButtons(false);
+      body.appendChild(emptyState("Choose a Business Unit and a Management Unit in step 1. The absences then load automatically."));
+      return;
+    }
+    $("absenceSubtitle").textContent = selectedMU.name + "  \u00b7  " + periodFrom + " to " + periodTo;
+
+    if (absenceLoading) {
+      setExportButtons(false);
+      body.appendChild(progressCard());
       return;
     }
 
-    $("absenceSubtitle").textContent = selectedMU.name + "  \u00b7  " + periodFrom + " to " + periodTo;
     const c = absenceCache;
     const valid = c && c.muId === selectedMU.id && c.from === periodFrom && c.to === periodTo;
     if (!valid) {
-      body.appendChild(el("div", "placeholder",
-        "Press 'Refresh data' to read the approved full-day absences for this Management Unit."));
+      setExportButtons(false);
+      body.appendChild(emptyState("Press 'Refresh data' to read the approved absences for this Management Unit."));
       return;
     }
+    setExportButtons(true);
 
-    const days = dayKeysBetween(c.from, c.to);
-    const totals = days.map(k => dayTotal(c, k));
-    const total = totals.reduce((a, b) => a + b, 0);
-    const daysWith = totals.filter(v => v > 0).length;
-    let peakIdx = 0;
-    totals.forEach((v, i) => { if (v > totals[peakIdx]) peakIdx = i; });
+    const days = viewDays(c);
+    const allDays = dayKeysBetween(c.from, c.to);
+    const allTypes = orderedTypes(c, days, false);
+    const types = allTypes.filter(t => !absenceView.hidden.has(t.typeId));
+    const g = absenceView.granularity;
+    const buckets = buildBuckets(days, g);
+    const totalInView = days.reduce((s, d) => s + dayTotal(c, d, types), 0);
+    const daysWith = days.filter(d => dayTotal(c, d, types) > 0).length;
 
-    kpis.appendChild(insightCard("Approved full-day absences", total));
-    kpis.appendChild(insightCard("Agents in unit", c.agents));
-    kpis.appendChild(insightCard("Peak day", total ? totals[peakIdx] + " on " + formatDay(days[peakIdx]) : "-"));
+    // One headline sentence instead of a wall of numbers
+    if (totalInView > 0) {
+      let peak = null;
+      for (const b of buckets) {
+        const v = b.keys.reduce((s, d) => s + dayTotal(c, d, types), 0) / b.keys.length;
+        if (!peak || v > peak.v) peak = { b, v };
+      }
+      headline.textContent = g === "day"
+        ? "Peak on " + dayWithWeekday(peak.b.keys[0]) + ": " + fmtValue(peak.v) + " of " + c.agents + " agents absent."
+        : "Peak " + (g === "week" ? "week" : "month") + " (" + bucketLabel(peak.b, g) + "): " +
+          peak.v.toFixed(1) + " absences per day, against " + c.agents + " agents in the unit.";
+      headline.hidden = false;
+    }
+
+    kpis.appendChild(insightCard("Absences in view", totalInView));
     kpis.appendChild(insightCard("Days with absence", daysWith + " of " + days.length));
     kpis.hidden = false;
 
-    const wrap = el("div", "chart-wrap");
-    wrap.appendChild(el("div", "chart-title", "Approved full-day absences per day, by activity code"));
-    wrap.appendChild(el("div", "chart-sub", c.muName + "  \u00b7  all agents  \u00b7  " + c.from + " to " + c.to));
-    wrap.appendChild(drawAbsenceChart(c, days));
+    body.appendChild(toolbar(c));
 
-    // Key: one entry per activity code, then the threshold
-    const key = el("div", "chart-key");
-    for (const t of orderedTypes(c)) {
-      const swatch = el("span", "swatch");
-      swatch.style.background = colorFor(t.typeId);
-      key.appendChild(swatch);
-      key.appendChild(el("span", null, c.typeNames.get(t.typeId) + " (" + t.total + ")"));
+    if (totalInView === 0) {
+      const card = el("div", "chart-card");
+      card.appendChild(emptyState("No approved absences in this view. Try a longer period, or include partial-day absences."));
+      body.appendChild(card);
+    } else if (types.length === 0) {
+      const card = el("div", "chart-card");
+      card.appendChild(emptyState("All activity codes are hidden. Tick one in the legend to show it."));
+      body.appendChild(card);
+    } else {
+      body.appendChild(chartCard(c, days, allDays, buckets, types, allTypes));
     }
-    const line = el("span", "threshold-key");
-    key.appendChild(line);
-    key.appendChild(el("span", null, "Agents in Management Unit (" + c.agents + ")"));
-    wrap.appendChild(key);
 
-    wrap.appendChild(el("p", "chart-note",
-      "How to read this chart: each bar is one day in the selected period. The bar is split by " +
-      "activity code, so you can see what the absences are, and its full height is the number of " +
-      "approved full-day Time Off requests on that day. The dashed line is the number of agents in " +
-      "the Management Unit. A bar that reaches the line means every agent has an approved full-day " +
-      "absence that day. A request spanning several days counts once for each day, and partial-day " +
-      "and non-approved requests are not included."));
-    wrap.appendChild(el("p", "chart-note",
+    if (absenceView.drill) body.appendChild(drillCard(c, days));
+
+    body.appendChild(el("p", "chart-note",
       "Read " + c.agents + " agents and " + c.requestsRead + " time off requests" +
-      (c.failed ? "; " + c.failed + " agent(s) could not be read." : ".")));
-    body.appendChild(wrap);
+      (c.failed ? "; " + c.failed + " agent(s) could not be read" : "") +
+      ". Generated " + c.generatedAt.toLocaleString() + "."));
+  }
+
+  // ---------- files ----------
+
+  // Writes a file to the place chosen earlier, or downloads it in other browsers
+  async function writeBlob(target, blob, suggestedName) {
+    if (target.handle) {
+      const writable = await target.handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = suggestedName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // PNG with title, unit, period, granularity, generation time, the chart, the legend
+  // with the agent threshold, and a footer with the source
+  async function exportChartPng() {
+    const chartSvg = document.querySelector("#absenceChart svg");
+    const c = absenceCache;
+    if (!chartSvg || !c) {
+      showMessage("Refresh the data first, then export the chart.", true);
+      return;
+    }
+    const fileName = "absence_" + c.muName.replace(/[^a-z0-9]+/gi, "_") + "_" + c.from + "_to_" + c.to + ".png";
+
+    // Ask where to save first, while the click is still active
+    const target = await chooseSaveTarget(fileName);
+    if (!target) { showMessage("Export cancelled."); return; }
+
+    try {
+      const W = Number(chartSvg.getAttribute("width"));
+      const H = Number(chartSvg.getAttribute("height"));
+      const days = viewDays(c);
+      const legendItems = orderedTypes(c, days, false);
+      const headerH = 92, footerH = 44, legendW = 260;
+      const bodyH = Math.max(H, 80 + legendItems.length * 24 + 60);
+      const totalW = W + legendW;
+      const totalH = headerH + bodyH + footerH;
+
+      const outer = svgEl("svg", { width: totalW, height: totalH, viewBox: "0 0 " + totalW + " " + totalH });
+      outer.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      outer.appendChild(svgEl("rect", { x: 0, y: 0, width: totalW, height: totalH, fill: "#ffffff" }));
+      outer.appendChild(svgEl("rect", { x: 0, y: 0, width: totalW, height: 4, fill: "#ff4f1f" }));
+
+      const text = (x, y, size, weight, fill, content) => {
+        const t = svgEl("text", { x, y, "font-size": size, "font-weight": weight, fill, "font-family": "Segoe UI, Arial, sans-serif" });
+        t.textContent = content;
+        outer.appendChild(t);
+      };
+      const granLabel = absenceView.granularity === "day" ? "Day" : absenceView.granularity === "week" ? "Week" : "Month";
+      text(20, 34, 20, 600, "#18223a", "Absence in Management Unit");
+      text(20, 58, 13, 400, "#4a5870", "Management Unit: " + c.muName + "   |   Period: " + absenceView.viewFrom + " to " + absenceView.viewTo);
+      text(20, 78, 13, 400, "#4a5870", "Granularity: " + granLabel + "   |   " +
+           (absenceView.includePartial ? "Full and partial days" : "Full days only") +
+           "   |   Agents in unit: " + c.agents + " (dashed line)");
+
+      // The chart, copied as it is on screen
+      const chartCopy = chartSvg.cloneNode(true);
+      chartCopy.setAttribute("x", 0);
+      chartCopy.setAttribute("y", headerH);
+      chartCopy.removeAttribute("class");
+      outer.appendChild(chartCopy);
+
+      // Legend beside the chart
+      const lx = W + 24;
+      let ly = headerH + 24;
+      text(lx, ly, 13, 600, "#18223a", "Activity codes");
+      ly += 16;
+      for (const t of legendItems) {
+        const hidden = absenceView.hidden.has(t.typeId);
+        outer.appendChild(svgEl("rect", { x: lx, y: ly, width: 14, height: 14, rx: 3, fill: colorFor(t.typeId), opacity: hidden ? 0.3 : 1 }));
+        outer.appendChild(svgEl("rect", { x: lx, y: ly, width: 14, height: 14, rx: 3, fill: "url(#pat" + patternFor(t.typeId) + ")", opacity: hidden ? 0.3 : 1 }));
+        const count = days.reduce((s, d) => s + countFor(c, d, t.typeId), 0);
+        text(lx + 22, ly + 12, 12, 400, hidden ? "#9aa6bd" : "#18223a",
+             (c.typeNames.get(t.typeId) || "Unknown") + " (" + count + ")" + (hidden ? " hidden" : ""));
+        ly += 24;
+      }
+      outer.appendChild(svgEl("line", { x1: lx, y1: ly + 7, x2: lx + 14, y2: ly + 7, stroke: "#18223a", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+      text(lx + 22, ly + 12, 12, 600, "#18223a", "Agents in unit (" + c.agents + ")");
+
+      text(20, totalH - 16, 11, 400, "#66728a",
+           "Source: Genesys Cloud time off requests, approved only. Generated " + new Date().toLocaleString() +
+           ". Report: Absence in Management Unit.");
+
+      const xml = new XMLSerializer().serializeToString(outer);
+      const svgUrl = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error("The chart could not be drawn as an image."));
+        i.src = svgUrl;
+      });
+
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(totalW * scale);
+      canvas.height = Math.ceil(totalH * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, totalW, totalH);
+      URL.revokeObjectURL(svgUrl);
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      await writeBlob(target, blob, fileName);
+      showMessage("Exported chart to " + fileName + ".");
+    } catch (err) {
+      showMessage("Chart export failed. " + err.message, true);
+      console.error(err);
+    }
+  }
+
+  // Opens the browser print dialog for the absence tab (choose "Save as PDF" to get a PDF)
+  function printAbsence() {
+    if (!absenceCache) {
+      showMessage("Refresh the data first, then print the chart.", true);
+      return;
+    }
+    window.print();
   }
 
   document.querySelectorAll(".tab").forEach(t =>
     t.addEventListener("click", () => switchTab(t.dataset.tab)));
-  $("refreshAbsenceBtn").addEventListener("click", loadAbsence);
+  $("refreshAbsenceBtn").addEventListener("click", () => loadAbsence());
+  $("pngBtn").addEventListener("click", exportChartPng);
+  $("printBtn").addEventListener("click", printAbsence);
 
   // ---------- start ----------
   (async () => {
