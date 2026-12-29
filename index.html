@@ -118,6 +118,16 @@
     /* Status bar */
     .statusbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3); font-size: 0.88rem; max-width: min(860px, 92vw); z-index: 40; overflow: hidden; }
     .statusbar.error { background: var(--error); }
+    .day-callout { position: fixed; z-index: 70; width: 268px; padding: 12px; border-radius: 14px; background: #ffffff; border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(14, 26, 54, 0.24); pointer-events: none; animation: calloutIn 0.16s ease-out; }
+    .day-callout[hidden] { display: none; }
+    @keyframes calloutIn { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .day-callout { animation: none; } }
+    .callout-head { font-size: 0.8rem; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+    .callout-item { border-radius: 11px; padding: 9px 11px; margin-top: 6px; box-shadow: 0 2px 6px rgba(14, 26, 54, 0.12); }
+    .callout-type { font-weight: 600; font-size: 0.9rem; }
+    .callout-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .callout-chip { font-size: 0.74rem; padding: 2px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px currentColor; }
+    .callout-range { font-size: 0.74rem; opacity: 0.9; margin-top: 7px; }
     .statusbar.busy { animation: busyPulse 0.9s ease-in-out infinite; }
     .statusbar.busy::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, transparent 0%, #ff7a3d 35%, #ff4f1f 50%, #ff7a3d 65%, transparent 100%); background-size: 200% 100%; animation: busySweep 1.1s linear infinite; }
     @keyframes busyPulse {
@@ -1298,6 +1308,7 @@
 
   function renderCalendar() {
     const cal = $("calendar");
+    hideDayCallout();
     cal.innerHTML = "";
     if (!selectedAgent) {
       cal.appendChild(el("div", "placeholder", "Select an agent to see their time off calendar."));
@@ -1386,6 +1397,74 @@
     cell.appendChild(number);
   }
 
+  // ---------- day callout (hover over a day with time off) ----------
+  let dayCalloutEl = null;
+
+  function ensureCallout() {
+    if (!dayCalloutEl) {
+      dayCalloutEl = document.createElement("div");
+      dayCalloutEl.className = "day-callout";
+      dayCalloutEl.setAttribute("role", "tooltip");
+      dayCalloutEl.hidden = true;
+      document.body.appendChild(dayCalloutEl);
+    }
+    return dayCalloutEl;
+  }
+
+  function hideDayCallout() {
+    if (dayCalloutEl) dayCalloutEl.hidden = true;
+  }
+
+  // Dark text on light colours, white text on dark colours
+  function textOn(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    return lum > 0.6 ? "#18223a" : "#ffffff";
+  }
+
+  function showDayCallout(cell, key, requests) {
+    const box = ensureCallout();
+    box.innerHTML = "";
+
+    box.appendChild(el("div", "callout-head",
+      (selectedAgent ? selectedAgent.name : "") + "  \u00b7  " + dayWithWeekday(key)));
+
+    for (const r of requests) {
+      const entry = (r.entries || []).find(e => e.date === key);
+      const color = colorFor(r.typeId);
+      const item = el("div", "callout-item");
+      item.style.background = color;
+      item.style.color = textOn(color);
+
+      item.appendChild(el("div", "callout-type", r.typeName));
+
+      const meta = el("div", "callout-meta");
+      const hours = entry && entry.durationMin !== null && entry.durationMin !== undefined
+        ? formatHours(entry.durationMin) + " h" : "hours n/a";
+      meta.appendChild(el("span", "callout-chip", hours));
+      meta.appendChild(el("span", "callout-chip", r.paid ? "Paid" : "Unpaid"));
+      meta.appendChild(el("span", "callout-chip", r.partial ? "Partial day" : "Full day"));
+      item.appendChild(meta);
+
+      const range = r.start === r.end ? shortDay(r.start) : shortDay(r.start) + " to " + shortDay(r.end);
+      item.appendChild(el("div", "callout-range", range));
+      box.appendChild(item);
+    }
+
+    box.hidden = false;
+
+    // Beside the day, kept inside the window
+    const rect = cell.getBoundingClientRect();
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    let left = rect.right + 12;
+    if (left + w > window.innerWidth - 8) left = rect.left - w - 12;
+    left = Math.max(8, left);
+    const top = Math.min(Math.max(8, rect.top - 6), window.innerHeight - h - 8);
+    box.style.left = left + "px";
+    box.style.top = top + "px";
+  }
+
   function buildMonth(year, month, showYear, dayMap) {
     const wrap = el("div", "month");
     const monthName = MONTHS[month];
@@ -1410,8 +1489,8 @@
       if (requests.length) {
         paintDay(cell, requests);
         // Hover over the day to see the time off types and dates
-        cell.title = requests.map(r => r.typeName + " (" + r.start + " to " + r.end + ")" +
-                                       (r.partial ? " - partial day" : " - full day")).join("\n");
+        cell.addEventListener("mouseenter", () => showDayCallout(cell, key, requests));
+        cell.addEventListener("mouseleave", hideDayCallout);
       }
       grid.appendChild(cell);
     }
