@@ -302,8 +302,6 @@
           </div>
         </div>
 
-        <div class="insights" id="insights" hidden></div>
-        <div class="summary" id="summary" hidden></div>
         <div class="legend" id="legend"></div>
         <div id="calendar"><div class="placeholder">Log in, then choose a Business Unit, Management Unit and Agent.</div></div>
       </div>
@@ -322,8 +320,6 @@
             <button class="btn btn-accent" id="refreshAbsenceBtn" disabled>Refresh data</button>
           </div>
         </div>
-        <div id="absenceHeadline" class="headline" hidden></div>
-        <div class="insights" id="absenceKpis" hidden></div>
         <div id="absenceBody"></div>
       </div>
     </div>
@@ -793,8 +789,6 @@
     allApproved = [];
     selectedTypeIds = new Set();
     $("legend").innerHTML = "";
-    $("summary").hidden = true;
-    $("insights").hidden = true;
     renderCalendar();
     updateSelection();
   }
@@ -1156,26 +1150,10 @@
     renderCalendar();
   }
 
-  function insightCard(label, value) {
-    const card = document.createElement("div");
-    card.className = "insight";
-    const k = document.createElement("div");
-    k.className = "k";
-    k.textContent = label;
-    const v = document.createElement("div");
-    v.className = "v";
-    v.textContent = value;
-    card.appendChild(k);
-    card.appendChild(v);
-    return card;
-  }
-
   function renderFilters() {
     const all = periodDayRows();
     const full = all.filter(x => !x.r.partial).length;
     const partial = all.length - full;
-    const multiRequests = [...new Set(all.map(x => x.r))].filter(r => inPeriodDays(r) > 1).length;
-    const distinctDays = new Set(all.map(x => x.d)).size;
 
     $("filterAll").textContent = "All approved (" + all.length + ")";
     $("filterFull").textContent = "Full day (" + full + ")";
@@ -1184,33 +1162,6 @@
     $("filterFull").classList.toggle("active", dayFilter === "full");
     $("filterPartial").classList.toggle("active", dayFilter === "partial");
 
-    // Insights, counting each day of a request as one request
-    const typeRows = new Map();
-    const monthRows = new Map();
-    for (const { r, d } of all) {
-      typeRows.set(r.typeName, (typeRows.get(r.typeName) || 0) + 1);
-      const month = d.slice(0, 7);
-      monthRows.set(month, (monthRows.get(month) || 0) + 1);
-    }
-    const topType = [...typeRows.entries()].sort((a, b) => b[1] - a[1])[0];
-    const topMonth = [...monthRows.entries()].sort((a, b) => b[1] - a[1])[0];
-    const monthLabel = topMonth
-      ? MONTHS[Number(topMonth[0].slice(5, 7)) - 1] + " " + topMonth[0].slice(0, 4)
-      : "-";
-
-    const insights = $("insights");
-    insights.innerHTML = "";
-    insights.appendChild(insightCard("Days off", distinctDays));
-    insights.appendChild(insightCard("Requests (per day)", all.length));
-    insights.appendChild(insightCard("Top type", topType ? topType[0] : "-"));
-    insights.appendChild(insightCard("Busiest month", monthLabel));
-    insights.hidden = false;
-
-    const summary = $("summary");
-    summary.textContent =
-      "Between " + periodFrom + " and " + periodTo + ": " + all.length + " requests (counted per day): " +
-      full + " full day, " + partial + " partial day. " + multiRequests + " requests span more than one day.";
-    summary.hidden = false;
   }
 
   // ---------- legend ----------
@@ -1906,7 +1857,7 @@
               if (r.partial) cell.partial++; else cell.full++;
               perType.set(r.typeId, cell);
               if (!details.has(e.date)) details.set(e.date, []);
-              details.get(e.date).push({ agent: agentName, typeId: r.typeId, typeName: r.typeName, partial: r.partial });
+              details.get(e.date).push({ agent: agentName, typeId: r.typeId, typeName: r.typeName, partial: r.partial, minutes: e.durationMin, paid: r.paid });
             }
           }
         });
@@ -2260,6 +2211,12 @@
   }
 
   // Agents absent in the clicked period, with their activity codes
+  // Minutes shown as hours, e.g. 480 -> 8 and 270 -> 4.5
+  function formatHours(minutes) {
+    const h = minutes / 60;
+    return Number.isInteger(h) ? String(h) : h.toFixed(2);
+  }
+
   function drillCard(c, days) {
     const d = absenceView.drill;
     const rows = [];
@@ -2268,7 +2225,7 @@
       for (const e of c.details.get(day) || []) {
         if (e.partial && !absenceView.includePartial) continue;
         if (absenceView.hidden.has(e.typeId)) continue;
-        rows.push({ day, agent: e.agent, type: e.typeName, partial: e.partial });
+        rows.push({ day, agent: e.agent, type: e.typeName, partial: e.partial, minutes: e.minutes, paid: e.paid });
       }
     }
     rows.sort((a, b) => a.day.localeCompare(b.day) || a.agent.localeCompare(b.agent));
@@ -2277,7 +2234,9 @@
     const card = el("div", "drill-card");
     const head = el("div", "drill-head");
     head.appendChild(el("div", "drill-title", "Absent: " + d.label));
-    head.appendChild(el("div", "muted", rows.length + " absences from " + agents + " agents"));
+    const minutesTotal = rows.reduce((s, r) => s + (r.minutes || 0), 0);
+    head.appendChild(el("div", "muted", rows.length + " absences from " + agents + " agents, " +
+                        formatHours(minutesTotal) + " hours in total"));
     const close = el("button", "btn btn-text", "Close");
     close.addEventListener("click", () => { absenceView.drill = null; renderAbsence(); });
     head.appendChild(close);
@@ -2290,7 +2249,7 @@
     const table = document.createElement("table");
     table.className = "drill-table";
     const headRow = document.createElement("tr");
-    ["Date", "Agent", "Activity code", "Length"].forEach(h => {
+    ["Date", "Agent", "Activity code", "Day type", "Hours", "Paid"].forEach(h => {
       const th = document.createElement("th");
       th.textContent = h;
       headRow.appendChild(th);
@@ -2298,7 +2257,7 @@
     table.appendChild(headRow);
     rows.slice(0, 500).forEach(r => {
       const tr = document.createElement("tr");
-      [shortDay(r.day), r.agent, r.type, r.partial ? "Partial day" : "Full day"].forEach(v => {
+      [shortDay(r.day), r.agent, r.type, r.partial ? "Partial day" : "Full day", r.minutes === null || r.minutes === undefined ? "" : formatHours(r.minutes), r.paid ? "Paid" : "Unpaid"].forEach(v => {
         const td = document.createElement("td");
         td.textContent = v;
         tr.appendChild(td);
@@ -2360,13 +2319,10 @@
   }
 
   function renderAbsence() {
+    const scroller = document.getElementById("absenceChart");
+    const savedScroll = scroller ? scroller.scrollLeft : 0;
     const body = $("absenceBody");
-    const headline = $("absenceHeadline");
-    const kpis = $("absenceKpis");
     body.innerHTML = "";
-    kpis.innerHTML = "";
-    kpis.hidden = true;
-    headline.hidden = true;
 
     if (!selectedMU) {
       $("absenceSubtitle").textContent = "Select a Business Unit and a Management Unit to view absences.";
@@ -2398,25 +2354,7 @@
     const g = absenceView.granularity;
     const buckets = buildBuckets(days, g);
     const totalInView = days.reduce((s, d) => s + dayTotal(c, d, types), 0);
-    const daysWith = days.filter(d => dayTotal(c, d, types) > 0).length;
 
-    // One headline sentence instead of a wall of numbers
-    if (totalInView > 0) {
-      let peak = null;
-      for (const b of buckets) {
-        const v = b.keys.reduce((s, d) => s + dayTotal(c, d, types), 0) / b.keys.length;
-        if (!peak || v > peak.v) peak = { b, v };
-      }
-      headline.textContent = g === "day"
-        ? "Peak on " + dayWithWeekday(peak.b.keys[0]) + ": " + fmtValue(peak.v) + " of " + c.agents + " agents absent."
-        : "Peak " + (g === "week" ? "week" : "month") + " (" + bucketLabel(peak.b, g) + "): " +
-          peak.v.toFixed(1) + " absences per day, against " + c.agents + " agents in the unit.";
-      headline.hidden = false;
-    }
-
-    kpis.appendChild(insightCard("Absences in view", totalInView));
-    kpis.appendChild(insightCard("Days with absence", daysWith + " of " + days.length));
-    kpis.hidden = false;
 
     body.appendChild(toolbar(c));
 
@@ -2438,6 +2376,10 @@
       "Read " + c.agents + " agents and " + c.requestsRead + " time off requests" +
       (c.failed ? "; " + c.failed + " agent(s) could not be read" : "") +
       ". Generated " + c.generatedAt.toLocaleString() + "."));
+    const restored = document.getElementById("absenceChart");
+    if (restored && savedScroll) {
+      requestAnimationFrame(() => { restored.scrollLeft = savedScroll; });
+    }
   }
 
   // ---------- files ----------
