@@ -138,8 +138,8 @@
     .error-text { color: var(--error) !important; }
 
     /* Tabs */
-    .tabs { max-width: 1480px; margin: 22px auto 0; padding: 0 20px; display: flex; gap: 14px; flex-wrap: wrap; }
-    .tab { position: relative; display: flex; align-items: center; gap: 14px; text-align: left; background: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 22px 12px 14px; font: inherit; cursor: pointer; min-width: 280px; box-shadow: 0 2px 6px rgba(14, 26, 54, 0.06); transition: transform 0.18s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
+    .tabs { grid-column: 1 / -1; display: flex; gap: 14px; flex-wrap: wrap; }
+    .tab { position: relative; display: flex; align-items: center; gap: 14px; text-align: left; background: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 22px 12px 14px; font: inherit; cursor: pointer; min-width: 0; flex: 1 1 0; box-shadow: 0 2px 6px rgba(14, 26, 54, 0.06); transition: transform 0.18s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
     .tab:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(14, 26, 54, 0.14); border-color: #c5cee0; }
     .tab:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
     .tab-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: linear-gradient(135deg, #eef3ff, #dfe8ff); color: var(--navy2); transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
@@ -259,28 +259,28 @@
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="calendar" role="tab">
-      <span class="tab-ico">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
-      </span>
-      <span>
-        <span class="tab-title">Individual Time Off Calendar</span>
-        <span class="tab-sub">One agent, day by day</span>
-      </span>
-    </button>
-    <button class="tab" data-tab="absence" role="tab">
-      <span class="tab-ico">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c.8-3.4 3.2-5 6.5-5s5.7 1.6 6.5 5"/><path d="M15 15.2c2.6-.3 4.6 1 5.5 4"/></svg>
-      </span>
-      <span>
-        <span class="tab-title">Management Unit Time Off Calendar</span>
-        <span class="tab-sub">Whole unit, absences per day</span>
-      </span>
-    </button>
-  </nav>
 
   <main class="layout">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="calendar" role="tab">
+        <span class="tab-ico">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+        </span>
+        <span>
+          <span class="tab-title">Individual Time Off Calendar</span>
+          <span class="tab-sub">One agent, day by day</span>
+        </span>
+      </button>
+      <button class="tab" data-tab="absence" role="tab">
+        <span class="tab-ico">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c.8-3.4 3.2-5 6.5-5s5.7 1.6 6.5 5"/><path d="M15 15.2c2.6-.3 4.6 1 5.5 4"/></svg>
+        </span>
+        <span>
+          <span class="tab-title">Management Unit Time Off Calendar</span>
+          <span class="tab-sub">Whole unit, absences per day</span>
+        </span>
+      </button>
+    </nav>
     <aside class="sidebar">
       <section class="panel">
         <h2 class="panel-title">1 &middot; Organisation</h2>
