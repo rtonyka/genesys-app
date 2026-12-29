@@ -2295,10 +2295,12 @@
   }
 
   // Agents absent in the clicked period, with their activity codes
-  // Minutes shown as hours, e.g. 480 -> 8 and 270 -> 4.5
+  // Minutes shown as hours and minutes, e.g. 480 -> 8:00 and 270 -> 4:30
   function formatHours(minutes) {
-    const h = minutes / 60;
-    return Number.isInteger(h) ? String(h) : h.toFixed(2);
+    const total = Math.round(minutes);
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return h + ":" + String(m).padStart(2, "0");
   }
 
   function drillCard(c, days) {
