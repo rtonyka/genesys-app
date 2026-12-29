@@ -76,6 +76,8 @@
     /* Export */
     .export-item { border: 1px solid var(--line); border-radius: 11px; padding: 13px; margin-bottom: 12px; background: var(--soft); }
     .export-item:last-child { margin-bottom: 0; }
+    .csv-option { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; }
+    .csv-option select { font: inherit; font-size: 0.9rem; color: var(--text); padding: 0.45rem 0.55rem; border: 1px solid #cdd5e4; border-radius: 9px; background: #fff; }
     .export-item h3 { margin: 0 0 6px 0; font-size: 0.95rem; color: var(--navy); }
     .hint { margin: 0 0 11px 0; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
 
@@ -311,6 +313,12 @@
 
       <section class="panel" id="exportPanel">
         <h2 class="panel-title">3 &middot; Export</h2>
+        <label class="csv-option">CSV separator
+          <select id="csvSeparator">
+            <option value=";" selected>Semicolon ( ; ) for European Excel</option>
+            <option value=",">Comma ( , ) for other tools</option>
+          </select>
+        </label>
         <div class="export-item">
           <h3>Agent time off</h3>
           <p class="hint">This exports all Time Off requests for selected period and selected agent.</p>
@@ -1420,9 +1428,10 @@
   // ---------- CSV export ----------
 
   // Quotes a CSV value when it contains a comma, quote or line break
-  function csvCell(value) {
+  function csvCell(value, sep) {
     const s = value === null || value === undefined ? "" : String(value);
-    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    const needsQuotes = s.includes('"') || s.includes("\r") || s.includes("\n") || s.includes(sep);
+    return needsQuotes ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
   // One row per request per day, for one agent, for days inside the period. All statuses.
@@ -1501,7 +1510,8 @@
   }
 
   function toCsvText(rows) {
-    return [CSV_HEADER, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+    const sep = $("csvSeparator").value;
+    return [CSV_HEADER, ...rows].map(row => row.map(v => csvCell(v, sep)).join(sep)).join("\r\n");
   }
 
   // Export for the selected agent: all Time Off requests for the selected period
