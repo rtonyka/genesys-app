@@ -114,9 +114,15 @@
     .day.today.solid { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--orange); }
 
     /* Status bar */
-    .statusbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3); font-size: 0.88rem; max-width: min(860px, 92vw); z-index: 40; }
+    .statusbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 12px; box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3); font-size: 0.88rem; max-width: min(860px, 92vw); z-index: 40; overflow: hidden; }
     .statusbar.error { background: var(--error); }
-    .statusbar.busy { animation: busyGlow 1.1s ease-in-out infinite; }
+    .statusbar.busy { animation: busyPulse 0.9s ease-in-out infinite; }
+    .statusbar.busy::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, transparent 0%, #ff7a3d 35%, #ff4f1f 50%, #ff7a3d 65%, transparent 100%); background-size: 200% 100%; animation: busySweep 1.1s linear infinite; }
+    @keyframes busyPulse {
+      0%, 100% { box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3), 0 0 0 0 rgba(255, 79, 31, 0); }
+      50% { box-shadow: 0 12px 34px rgba(14, 26, 54, 0.4), 0 0 0 5px rgba(255, 79, 31, 0.85), 0 0 22px rgba(255, 79, 31, 0.55); }
+    }
+    @keyframes busySweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
     @keyframes busyGlow {
       0%, 100% { box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3), 0 0 0 0 rgba(255, 79, 31, 0); }
       50% { box-shadow: 0 12px 30px rgba(14, 26, 54, 0.3), 0 0 0 6px rgba(255, 79, 31, 0.55); }
@@ -139,7 +145,7 @@
 
     /* Tabs */
     .tabs { grid-column: 1 / -1; display: flex; gap: 14px; flex-wrap: wrap; }
-    .tab { position: relative; display: flex; align-items: center; gap: 14px; text-align: left; background: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 22px 12px 14px; font: inherit; cursor: pointer; min-width: 0; flex: 1 1 0; box-shadow: 0 2px 6px rgba(14, 26, 54, 0.06); transition: transform 0.18s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
+    .tab { position: relative; display: flex; align-items: center; gap: 14px; text-align: left; background: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 22px 12px 14px; font: inherit; cursor: pointer; flex: 0 0 auto; white-space: nowrap; box-shadow: 0 2px 6px rgba(14, 26, 54, 0.06); transition: transform 0.18s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
     .tab:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(14, 26, 54, 0.14); border-color: #c5cee0; }
     .tab:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
     .tab-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: linear-gradient(135deg, #eef3ff, #dfe8ff); color: var(--navy2); transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
@@ -697,7 +703,7 @@
       all.push(...(data.entities || []));
       pageCount = data.pageCount || 1;
       pageNumber++;
-      if (onProgress) onProgress(all.length);
+      if (onProgress) onProgress(all.length, pageNumber - 1, pageCount);
     } while (pageNumber <= pageCount);
     return all;
   }
@@ -801,12 +807,14 @@
     $("pickerConfirm").disabled = true;
     $("pickerModal").hidden = false;
 
-    setPickerStatus("Retrieving " + label + "...", false);
-    showMessage("Retrieving " + label + "...");
+    setPickerStatus("Retrieving " + label + " from Genesys...", false);
+    showMessage("Retrieving " + label + " from Genesys...");
 
     try {
-      const items = await fetchItems(count => {
-        setPickerStatus("Retrieving " + label + "... " + count + " read so far", false);
+      const items = await fetchItems((count, page, pages) => {
+        const t = "Retrieving " + label + " \u00b7 " + count + " read" + pageSuffix(page, pages);
+        setPickerStatus(t, false);
+        showMessage(t);
       });
       items.sort(byName);
       pickerAllItems = items;
@@ -1013,7 +1021,7 @@
     if (timeOffTypesBuId === selectedBU.id) return;   // already loaded for this BU
     const codes = await readAllPages(
       "workforcemanagement/businessunits/" + selectedBU.id + "/activitycodes",
-      n => showMessage("Retrieving time off types... " + n + " read so far")
+      (n, p, pages) => showMessage("Retrieving time off types (activity codes) \u00b7 " + n + " read" + pageSuffix(p, pages))
     );
     console.log("Activity code categories:", [...new Set(codes.map(c => c.category))]);
     timeOffTypes = codes.filter(c => /time\s*off/i.test(c.category || "")).sort(byName);
@@ -1122,7 +1130,7 @@
     updateYearButtons();
     $("loadTimeOffBtn").disabled = true;
     try {
-      showMessage("Retrieving all time off for " + selectedAgent.name + "...");
+      showMessage("Reading time off requests for " + selectedAgent.name + " \u00b7 " + periodFrom + " to " + periodTo + "...");
       await loadTimeOffTypes();
 
       const base = "workforcemanagement/managementunits/" + selectedMU.id +
@@ -1516,7 +1524,7 @@
 
     $("exportBtn").disabled = true;
     try {
-      showMessage("Preparing CSV for " + selectedAgent.name + "...");
+      showMessage("Preparing CSV for " + selectedAgent.name + " \u00b7 checking " + allRequests.length + " requests in the period...");
       const rows = await buildRows(selectedAgent.name, allRequests, period.from, period.to);
       if (rows.length === 0) {
         showMessage("No time off requests for " + selectedAgent.name + " between " + period.from + " and " + period.to + ".");
@@ -1555,25 +1563,27 @@
       showMessage("Reading agents in " + mu.name + "...");
       const members = await readAllPages(
         "workforcemanagement/managementunits/" + mu.id + "/users",
-        n => showMessage("Reading agents... " + n + " read so far")
+        (n, p, pages) => showMessage("Reading agent list for " + mu.name + " \u00b7 " + n + " read" + pageSuffix(p, pages))
       );
       if (members.length === 0) {
         showMessage("No agents found in " + mu.name + ".");
         return;
       }
       const agents = await fetchUsersByIds(members.map(m => m.id), n =>
-        showMessage("Reading agent details... " + n + " of " + members.length));
+        showMessage("Reading agent details \u00b7 " + n + " of " + members.length + " agents"));
       agents.sort(byName);
 
       // Read each agent's time off, a few agents at a time
       const rows = [];
       let failed = 0;
+      const exportStarted = Date.now();
       const BATCH = 5;
       const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
       for (let i = 0; i < agents.length; i += BATCH) {
         const batch = agents.slice(i, i + BATCH);
-        showMessage("Reading time off for agents " + (i + 1) + " to " +
-                    Math.min(i + BATCH, agents.length) + " of " + agents.length + "...");
+        showMessage("Reading time off for " + namesOf(batch) + " \u00b7 agents " + (i + 1) + "-" +
+                    Math.min(i + BATCH, agents.length) + " of " + agents.length + " \u00b7 " +
+                    rows.length + " rows so far" + etaSuffix(exportStarted, i, agents.length));
         const results = await Promise.allSettled(
           batch.map(a => fetchAllTimeOffRequests(base(a.id), period.from, period.to))
         );
@@ -1829,6 +1839,23 @@
     return Math.round(seconds / 60) + " min";
   }
 
+  // Progress helpers: names, page numbers and time left for the status messages
+  function namesOf(batch) {
+    const names = batch.map(a => labelOf(a));
+    if (names.length <= 2) return names.join(", ");
+    return names.slice(0, 2).join(", ") + " and " + (names.length - 2) + " more";
+  }
+
+  function pageSuffix(page, pages) {
+    return pages > 1 ? " \u00b7 page " + page + " of " + pages : "";
+  }
+
+  function etaSuffix(startedAt, done, total) {
+    if (done <= 0 || total <= done) return "";
+    const left = (((Date.now() - startedAt) / 1000) / done) * (total - done);
+    return " \u00b7 about " + formatEta(left) + " left";
+  }
+
   // Reads every agent's time off in the selected Management Unit and counts approved
   // absences per day and activity code, split into full and partial days.
   // With { silent: true } it runs in the background and does not change the status bar.
@@ -1858,7 +1885,7 @@
     try {
       await loadTimeOffTypes();   // activity code names for the legend
 
-      const agents = await getAgentsOfMU(mu, n => say("Reading agents... " + n + " read so far"));
+      const agents = await getAgentsOfMU(mu, (n, p, pages) => say("Reading agent list for " + mu.name + " \u00b7 " + n + " read" + pageSuffix(p, pages)));
       if (run !== absenceRun) return;
 
       const total = agents.length;
@@ -1872,10 +1899,9 @@
 
       for (let i = 0; i < total; i += BATCH) {
         const batch = agents.slice(i, i + BATCH);
-        const elapsed = (Date.now() - started) / 1000;
-        const eta = i > 0 ? (elapsed / i) * (total - i) : null;
-        const text = "Reading time off: " + i + " of " + total + " agents" +
-                     (eta !== null ? " \u00b7 about " + formatEta(eta) + " left" : "");
+        const text = "Reading time off for " + namesOf(batch) + " \u00b7 agents " + (i + 1) + "-" +
+                     Math.min(i + BATCH, total) + " of " + total + " \u00b7 " + requestsRead +
+                     " requests so far" + etaSuffix(started, i, total);
         absenceProgress = { pct: 8 + Math.round(88 * i / Math.max(total, 1)), text };
         renderAbsence();
         say(text);
