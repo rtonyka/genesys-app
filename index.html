@@ -156,20 +156,19 @@
     .modal-foot .count { flex: 1; font-size: 0.85rem; color: var(--muted); }
     .error-text { color: var(--error) !important; }
 
-    /* Tabs */
-    .tabs { grid-column: 1 / -1; display: flex; gap: 14px; flex-wrap: wrap; }
-    .tab { position: relative; display: flex; align-items: center; gap: 14px; text-align: left; background: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 22px 12px 14px; font: inherit; cursor: pointer; flex: 0 0 auto; white-space: nowrap; box-shadow: 0 2px 6px rgba(14, 26, 54, 0.06); transition: transform 0.18s, box-shadow 0.2s, background 0.2s, border-color 0.2s; }
-    .tab:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(14, 26, 54, 0.14); border-color: #c5cee0; }
-    .tab:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
-    .tab-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: linear-gradient(135deg, #eef3ff, #dfe8ff); color: var(--navy2); transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
-    .tab-title { display: block; font-weight: 650; font-size: 0.98rem; color: var(--navy); }
-    .tab-sub { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .tab.active { background: linear-gradient(135deg, #2b4a9c 0%, #1d3166 100%); border-color: #1d3166; box-shadow: 0 12px 26px rgba(29, 49, 102, 0.35); }
+    /* Tabs: one segmented control, the same width as the sidebar and content together */
+    .tabs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; background: #ffffff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgba(14, 26, 54, 0.04); }
+    .tab { display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; cursor: pointer; min-width: 0; transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+    .tab:hover { background: #f4f6fb; }
+    .tab:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    .tab-ico { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; background: #eef3ff; color: var(--navy2); transition: background 0.2s, color 0.2s; }
+    .tab-title { display: block; font-weight: 600; font-size: 0.95rem; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tab-sub { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tab.active { background: var(--navy2); box-shadow: 0 4px 12px rgba(29, 49, 102, 0.25); }
     .tab.active .tab-title { color: #ffffff; }
     .tab.active .tab-sub { color: rgba(255, 255, 255, 0.78); }
-    .tab.active .tab-ico { background: linear-gradient(135deg, #ff7a3d, #ff4f1f); color: #ffffff; box-shadow: 0 4px 12px rgba(255, 79, 31, 0.45); }
-    .tab.active::after { content: ""; position: absolute; left: 22px; right: 22px; bottom: -9px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #ff7a3d, #ff4f1f); box-shadow: 0 0 10px rgba(255, 79, 31, 0.55); }
-    @media (max-width: 700px) { .tab { min-width: 0; flex: 1 1 100%; } }
+    .tab.active .tab-ico { background: var(--orange); color: #ffffff; }
+    @media (max-width: 700px) { .tabs { grid-template-columns: 1fr; } }
 
     /* Absence chart */
     .chart-wrap { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 12px; background: #fff; }
@@ -333,12 +332,12 @@
         <div class="export-item">
           <h3>Agent time off</h3>
           <p class="hint">This exports all Time Off requests for selected period and selected agent.</p>
-          <button class="btn btn-outline wide" id="exportBtn">Export CSV</button>
+          <button class="btn btn-primary wide" id="exportBtn">Export CSV</button>
         </div>
         <div class="export-item">
           <h3>Management Unit time off</h3>
           <p class="hint">This exports all Time Off requests for all agents in the selected Management Unit for the selected period.</p>
-          <button class="btn btn-outline wide" id="exportMuBtn">Export Management Unit (CSV)</button>
+          <button class="btn btn-primary wide" id="exportMuBtn">Export Management Unit (CSV)</button>
         </div>
       </section>
     </aside>
@@ -2500,51 +2499,28 @@
     box.appendChild(el("div", "callout-head",
       bucketLabel(bucket, g) + "  \u00b7  " + entries.length + (entries.length === 1 ? " absence" : " absences")));
 
-    const MAX = 10;
-    if (entries.length === 0) {
-      box.appendChild(el("div", "callout-empty", "No absences shown for this bar."));
-    } else if (g === "day") {
-      for (const e of entries.slice(0, MAX)) {
-        const color = colorFor(e.typeId);
-        const item = el("div", "callout-item");
-        item.style.background = color;
-        item.style.color = textOn(color);
-        item.appendChild(el("div", "callout-type", e.typeName));
-        const meta = el("div", "callout-meta");
-        meta.appendChild(el("span", "callout-chip", e.minutes === null || e.minutes === undefined ? "hours n/a" : formatHours(e.minutes) + " h"));
-        meta.appendChild(el("span", "callout-chip", e.paid ? "Paid" : "Unpaid"));
-        meta.appendChild(el("span", "callout-chip", e.partial ? "Partial day" : "Full day"));
-        item.appendChild(meta);
-        item.appendChild(el("div", "callout-range", e.agent));
-        box.appendChild(item);
-      }
-    } else {
-      // Week or month: totals per activity code
-      const groups = new Map();
-      for (const e of entries) {
-        if (!groups.has(e.typeId)) groups.set(e.typeId, { typeName: e.typeName, count: 0, minutes: 0, paid: 0, unpaid: 0 });
-        const gr = groups.get(e.typeId);
-        gr.count++;
-        gr.minutes += e.minutes || 0;
-        if (e.paid) gr.paid++; else gr.unpaid++;
-      }
-      for (const [typeId, gr] of [...groups.entries()].slice(0, MAX)) {
-        const color = colorFor(typeId);
-        const item = el("div", "callout-item");
-        item.style.background = color;
-        item.style.color = textOn(color);
-        item.appendChild(el("div", "callout-type", gr.typeName));
-        const meta = el("div", "callout-meta");
-        meta.appendChild(el("span", "callout-chip", gr.count + (gr.count === 1 ? " absence" : " absences")));
-        meta.appendChild(el("span", "callout-chip", formatHours(gr.minutes) + " h"));
-        meta.appendChild(el("span", "callout-chip", gr.paid + " paid \u00b7 " + gr.unpaid + " unpaid"));
-        item.appendChild(meta);
-        box.appendChild(item);
-      }
+    // Only the activity code and how many times it occurs
+    const groups = new Map();
+    for (const e of entries) {
+      if (!groups.has(e.typeId)) groups.set(e.typeId, { typeName: e.typeName, count: 0 });
+      groups.get(e.typeId).count++;
     }
-
-    if (entries.length > MAX) {
-      box.appendChild(el("div", "callout-empty", "+ " + (entries.length - MAX) + " more"));
+    if (groups.size === 0) {
+      box.appendChild(el("div", "callout-empty", "No absences shown for this bar."));
+    }
+    for (const [typeId, gr] of [...groups.entries()].slice(0, 10)) {
+      const color = colorFor(typeId);
+      const item = el("div", "callout-item");
+      item.style.background = color;
+      item.style.color = textOn(color);
+      item.appendChild(el("div", "callout-type", gr.typeName));
+      const meta = el("div", "callout-meta");
+      meta.appendChild(el("span", "callout-chip", gr.count + (gr.count === 1 ? " occurrence" : " occurrences")));
+      item.appendChild(meta);
+      box.appendChild(item);
+    }
+    if (groups.size > 10) {
+      box.appendChild(el("div", "callout-empty", "+ " + (groups.size - 10) + " more"));
     }
 
     box.hidden = false;
