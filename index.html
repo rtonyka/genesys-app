@@ -183,8 +183,12 @@
     .legend-item.static:hover { transform: none; box-shadow: none; border-color: var(--line); }
     .legend-item .legend-swatch { flex: none; }
     .swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
-    .share-bar { flex: 1 1 100%; display: flex; gap: 2px; height: 10px; margin-top: 6px; border-radius: 999px; overflow: hidden; }
-    .share-seg { height: 100%; min-width: 3px; transform-origin: left center; animation: growX 0.7s var(--ease) both; }
+    .share-bar { flex: 1 1 100%; display: flex; gap: 2px; height: 10px; margin-top: 6px; }
+    .share-seg { height: 100%; min-width: 3px; cursor: pointer; transform-origin: center; animation: growX 0.7s var(--ease) backwards; transition: transform 0.15s var(--ease), filter 0.15s; }
+    .share-seg:first-child { border-radius: 999px 0 0 999px; }
+    .share-seg:last-child { border-radius: 0 999px 999px 0; }
+    .share-seg:only-child { border-radius: 999px; }
+    .share-seg:hover { transform: scaleY(1.7); filter: brightness(1.1); z-index: 2; }
 
     /* ---------- Empty and loading states ---------- */
     .placeholder { color: var(--muted); padding: 56px 12px 48px; text-align: center; font-size: 0.92rem; line-height: 1.6; max-width: 520px; margin: 0 auto; }
@@ -233,16 +237,25 @@
     .callout-empty { font-size: 0.8rem; color: var(--muted); padding: 6px 2px 2px; }
     .callout-share { height: 6px; border-radius: 999px; background: rgba(127, 127, 127, 0.3); margin-top: 10px; overflow: hidden; }
     .callout-share-fill { height: 100%; border-radius: 999px; background: currentColor; transform-origin: left center; animation: growX 0.5s var(--ease) both; }
-    .cal-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; align-items: start; }
-    .cal-top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
-    @media (max-width: 800px) { .cal-top { grid-template-columns: 1fr; } .cal-top-right { align-items: flex-start; } }
+    .cal-top { display: grid; grid-template-columns: minmax(0, 1fr) 150px; column-gap: 28px; row-gap: 0; align-items: start; }
+    .cal-top-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .cal-top .legend { grid-column: 1; margin: 14px 0 0 0; }
+    .cal-top .donut-slot { grid-column: 2; margin-top: 6px; }
+    @media (max-width: 800px) { .cal-top { grid-template-columns: 1fr; } .cal-top .donut-slot { grid-column: 1; justify-self: start; } }
 
     /* ---------- Management Unit tab ---------- */
     .chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 18px 0 8px 0; }
     .toggle-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 500; cursor: pointer; }
     .toggle-check input { accent-color: var(--primary); width: 16px; height: 16px; }
     .toolbar-note { font-size: 0.8rem; }
-    .zoom-group .btn { padding: 0.42rem 0.8rem; }
+    .zoom-group { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; background: var(--primary-soft); border-radius: var(--radius-md); }
+    .zoom-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); margin-right: 2px; }
+    .zoom-btn { font: inherit; font-size: 1.05rem; font-weight: 700; line-height: 1; min-width: 38px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; box-shadow: 0 3px 8px rgba(33, 67, 162, 0.28); transition: background 0.15s, transform 0.15s var(--ease), box-shadow 0.15s; }
+    .zoom-btn:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+    .zoom-btn:focus-visible { outline: 3px solid rgba(33, 67, 162, 0.35); outline-offset: 2px; }
+    .zoom-btn:disabled { background: #fff; color: #9aa6c8; border-color: var(--line-strong); box-shadow: none; cursor: not-allowed; }
+    .zoom-btn.zoom-text { font-size: 0.82rem; font-weight: 700; background: #fff; color: var(--primary); }
+    .zoom-btn.zoom-text:hover:not(:disabled) { background: var(--primary-softer); }
     .chart-card { margin-top: 12px; padding: 20px 22px; animation: fadeUp 0.5s var(--ease) both; }
     .chart-title { font-family: var(--font-head); font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
     .chart-sub { font-size: 0.84rem; color: var(--muted); margin: 3px 0 14px 0; }
@@ -449,19 +462,19 @@
     <div id="tabCalendar">
       <div class="panel calendar-panel">
         <div class="cal-top">
-          <div class="cal-top-left">
-            <h2 class="cal-title">Time off calendar</h2>
-            <div class="cal-sub" id="calSubtitle">Select an agent to view time off.</div>
-            <div class="legend" id="legend"></div>
-          </div>
-          <div class="cal-top-right">
+          <div class="cal-top-head">
+            <div>
+              <h2 class="cal-title">Time off calendar</h2>
+              <div class="cal-sub" id="calSubtitle">Select an agent to view time off.</div>
+            </div>
             <div class="seg" role="group" aria-label="Day type">
               <button id="filterAll" data-filter="all">All approved</button>
               <button id="filterFull" data-filter="full">Full day</button>
               <button id="filterPartial" data-filter="partial">Partial day</button>
             </div>
-            <div class="donut-slot" id="indDonut"></div>
           </div>
+          <div class="legend" id="legend"></div>
+          <div class="donut-slot" id="indDonut"></div>
         </div>
         <div id="calendar"><div class="placeholder">Log in, then choose a Business Unit, Management Unit and Agent.</div></div>
       </div>
@@ -470,19 +483,19 @@
     <div id="tabAbsence" hidden>
       <div class="panel calendar-panel" id="absencePanel">
         <div class="cal-top">
-          <div class="cal-top-left">
-            <h2 class="cal-title">Absence in Management Unit</h2>
-            <div class="cal-sub" id="absenceSubtitle">Select a Business Unit and a Management Unit to view absences.</div>
-            <div class="legend" id="absenceLegend"></div>
-          </div>
-          <div class="cal-top-right">
+          <div class="cal-top-head">
+            <div>
+              <h2 class="cal-title">Absence in Management Unit</h2>
+              <div class="cal-sub" id="absenceSubtitle">Select a Business Unit and a Management Unit to view absences.</div>
+            </div>
             <div class="actions no-print">
               <button class="btn btn-outline" id="pngBtn" disabled>Download PNG</button>
               <button class="btn btn-outline" id="printBtn" disabled>Print / Save as PDF</button>
               <button class="btn btn-accent" id="refreshAbsenceBtn" disabled>Refresh data</button>
             </div>
-            <div class="donut-slot" id="absDonut"></div>
           </div>
+          <div class="legend" id="absenceLegend"></div>
+          <div class="donut-slot" id="absDonut"></div>
         </div>
         <div id="absenceBody"></div>
       </div>
@@ -1390,16 +1403,10 @@
         }));
     }
 
-    // The share of each activity code as one bar
-    const share = el("div", "share-bar");
-    for (const [typeId, count] of counts) {
-      const piece = el("div", "share-seg");
-      piece.style.flex = count + " 1 0";
-      piece.style.background = colorFor(typeId);
-      piece.title = names.get(typeId) + ": " + count + " (" + Math.round((count / rows.length) * 100) + "%)";
-      share.appendChild(piece);
-    }
-    legend.appendChild(share);
+    // The share of each activity code as one bar; hovering shows the same callout as the donut
+    legend.appendChild(buildShareBar(
+      [...counts.entries()].map(([typeId, value]) => ({ typeId, name: names.get(typeId), value })),
+      rows.length));
 
     // Donut of the activity codes that are ticked, with the same counts as the chips
     const donutItems = [...counts.entries()]
@@ -1907,7 +1914,7 @@
   let absenceProgress = { pct: 0, text: "" };
   const absenceView = {
     granularity: "day",          // "day" | "week" | "month"
-    includePartial: false,       // partial-day absences included in the counts
+    dayType: "all",              // "all" = full and partial days, "full", or "partial"
     zoom: 1,                     // 1 to 6
     viewFrom: "",                // sub-period shown (set by the brush)
     viewTo: "",
@@ -1985,7 +1992,19 @@
     const perType = c.byDay.get(day);
     const cell = perType && perType.get(typeId);
     if (!cell) return 0;
-    return cell.full + (absenceView.includePartial ? cell.partial : 0);
+    return (absenceView.dayType !== "partial" ? cell.full : 0) +
+           (absenceView.dayType !== "full" ? cell.partial : 0);
+  }
+
+  // Does the selected day type include a full-day or a partial-day absence?
+  function keepsKind(partial) {
+    return partial ? absenceView.dayType !== "full" : absenceView.dayType !== "partial";
+  }
+
+  function dayTypeText() {
+    return absenceView.dayType === "full" ? "full days only"
+         : absenceView.dayType === "partial" ? "partial days only"
+         : "full and partial days";
   }
 
   function dayTotal(c, day, types) {
@@ -2450,7 +2469,7 @@
         "stroke-dasharray": Math.max(len - gap, 0.5) + " " + circ,
         "stroke-dashoffset": -offset,
         transform: "rotate(-90 " + mid + " " + mid + ")",
-        class: "donut-arc", style: "animation-delay:" + (idx * 90) + "ms"
+        class: "donut-arc", "data-type": it.typeId, style: "animation-delay:" + (idx * 90) + "ms"
       });
       arc.addEventListener("mouseenter", e => {
         wrap.classList.add("hovering");
@@ -2459,7 +2478,8 @@
           number.textContent = String(it.value);
           label.textContent = it.name;
         }
-        showDonutCallout(it, total, svg, e.clientY);
+        showDonutCallout(it, total);
+        positionCalloutBeside(svg, e.clientY);
         if (opts && opts.onHover) opts.onHover(it.typeId);
       });
       arc.addEventListener("mousemove", e => positionCalloutBeside(svg, e.clientY));
@@ -2496,7 +2516,7 @@
   }
 
   // Callout for one ring segment, in the colour of its activity code
-  function showDonutCallout(it, total, anchor, pointerY) {
+  function showDonutCallout(it, total) {
     const box = ensureCallout();
     box.innerHTML = "";
     const percent = Math.round((it.value / total) * 100);
@@ -2521,7 +2541,6 @@
 
     box.appendChild(card);
     box.hidden = false;
-    positionCalloutBeside(anchor, pointerY);
   }
 
   // Places the callout to the left of the donut (or to the right when there is no room),
@@ -2537,6 +2556,53 @@
     top = Math.max(8, Math.min(top, window.innerHeight - h - 8));
     box.style.left = Math.max(8, left) + "px";
     box.style.top = top + "px";
+  }
+
+  // Places the callout just below and to the right of the pointer, kept inside the window
+  function positionCalloutAtPointer(x, y) {
+    const box = ensureCallout();
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    let left = x + 16;
+    if (left + w > window.innerWidth - 8) left = x - w - 16;
+    let top = y + 22;
+    if (top + h > window.innerHeight - 8) top = y - h - 18;
+    box.style.left = Math.max(8, left) + "px";
+    box.style.top = Math.max(8, top) + "px";
+  }
+
+  // Emphasises one activity code in every donut (used while the share bar is hovered)
+  function setDonutHover(typeId) {
+    document.querySelectorAll(".donut-wrap").forEach(wrap => {
+      wrap.classList.toggle("hovering", !!typeId);
+      wrap.querySelectorAll(".donut-arc").forEach(arc => {
+        arc.classList.toggle("active", !!typeId && arc.dataset.type === typeId);
+      });
+    });
+  }
+
+  // The share bar: one piece per activity code. Hovering shows the same callout as the donut.
+  function buildShareBar(items, total) {
+    const share = el("div", "share-bar");
+    for (const it of items) {
+      const piece = el("div", "share-seg");
+      piece.style.flex = it.value + " 1 0";
+      piece.style.background = colorFor(it.typeId);
+      piece.addEventListener("mouseenter", e => {
+        showDonutCallout(it, total);
+        positionCalloutAtPointer(e.clientX, e.clientY);
+        setDonutHover(it.typeId);
+        highlightType(it.typeId);
+      });
+      piece.addEventListener("mousemove", e => positionCalloutAtPointer(e.clientX, e.clientY));
+      piece.addEventListener("mouseleave", () => {
+        hideDayCallout();
+        setDonutHover("");
+        highlightType("");
+      });
+      share.appendChild(piece);
+    }
+    return share;
   }
 
   // The Management Unit tab: the share of each visible activity code in the current view
@@ -2614,16 +2680,9 @@
 
     // The share of each visible activity code as one bar
     if (visibleTotal > 0) {
-      const share = el("div", "share-bar");
-      for (const t of visible) {
-        const piece = el("div", "share-seg");
-        piece.style.flex = counts.get(t.typeId) + " 1 0";
-        piece.style.background = colorFor(t.typeId);
-        piece.title = (c.typeNames.get(t.typeId) || "Unknown") + ": " + counts.get(t.typeId) +
-                      " (" + Math.round((counts.get(t.typeId) / visibleTotal) * 100) + "%)";
-        share.appendChild(piece);
-      }
-      box.appendChild(share);
+      box.appendChild(buildShareBar(
+        visible.map(t => ({ typeId: t.typeId, name: c.typeNames.get(t.typeId) || "Unknown", value: counts.get(t.typeId) })),
+        visibleTotal));
     }
 
     slot.appendChild(buildDonut(c, days, allTypes));
@@ -2645,23 +2704,42 @@
     }
     bar.appendChild(seg);
 
-    const partialLabel = el("label", "toggle-check");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.checked = absenceView.includePartial;
-    box.addEventListener("change", () => {
-      absenceView.includePartial = box.checked;
-      absenceView.drill = null;
-      renderAbsence();
-    });
-    partialLabel.appendChild(box);
-    partialLabel.appendChild(document.createTextNode(" Include partial-day absences"));
-    bar.appendChild(partialLabel);
+    // Day type buttons, as on the individual tab: all approved, full day, partial day
+    let fullTotal = 0;
+    let partialTotal = 0;
+    for (const day of viewDays(c)) {
+      const perType = c.byDay.get(day);
+      if (!perType) continue;
+      for (const cell of perType.values()) {
+        fullTotal += cell.full;
+        partialTotal += cell.partial;
+      }
+    }
+    const kinds = el("div", "seg");
+    for (const [key, label, count] of [
+      ["all", "All approved", fullTotal + partialTotal],
+      ["full", "Full day", fullTotal],
+      ["partial", "Partial day", partialTotal]
+    ]) {
+      const b = el("button", absenceView.dayType === key ? "active" : "", label + " (" + count + ")");
+      b.addEventListener("click", () => {
+        absenceView.dayType = key;
+        absenceView.drill = null;
+        renderAbsence();
+      });
+      kinds.appendChild(b);
+    }
+    bar.appendChild(kinds);
 
-    const zoom = el("div", "actions zoom-group");
-    const out = el("button", "btn btn-outline", "\u2212");
-    const inn = el("button", "btn btn-outline", "+");
-    const full = el("button", "btn btn-outline", "Full period");
+    // Zoom controls
+    const zoom = el("div", "zoom-group");
+    zoom.appendChild(el("span", "zoom-label", "Zoom"));
+    const out = el("button", "zoom-btn", "\u2212");
+    const inn = el("button", "zoom-btn", "+");
+    const full = el("button", "zoom-btn zoom-text", "Full period");
+    out.title = "Zoom out";
+    inn.title = "Zoom in";
+    full.title = "Show the whole period at normal zoom";
     out.disabled = absenceView.zoom <= 1;
     inn.disabled = absenceView.zoom >= 6;
     out.addEventListener("click", () => { absenceView.zoom = Math.max(1, absenceView.zoom / 1.5); renderAbsence(); });
@@ -2675,8 +2753,7 @@
     zoom.append(out, inn, full);
     bar.appendChild(zoom);
 
-    bar.appendChild(el("span", "muted toolbar-note",
-      "Showing " + absenceView.viewFrom + " to " + absenceView.viewTo + ". Scroll sideways to pan."));
+    bar.appendChild(el("span", "muted toolbar-note", "Scroll sideways to pan."));
     return bar;
   }
 
@@ -2695,7 +2772,7 @@
     for (const day of days) {
       if (day < d.from || day > d.to) continue;
       for (const e of c.details.get(day) || []) {
-        if (e.partial && !absenceView.includePartial) continue;
+        if (!keepsKind(e.partial)) continue;
         if (absenceView.hidden.has(e.typeId)) continue;
         rows.push({ day, agent: e.agent, type: e.typeName, partial: e.partial, minutes: e.minutes, paid: e.paid });
       }
@@ -2750,7 +2827,7 @@
       : "Average absences per day, by month, by activity code"));
     card.appendChild(el("div", "chart-sub",
       c.muName + "  \u00b7  " + absenceView.viewFrom + " to " + absenceView.viewTo +
-      "  \u00b7  " + (absenceView.includePartial ? "full and partial days" : "full days only")));
+      "  \u00b7  " + dayTypeText()));
 
     const grid = el("div", "chart-grid");
     const main = el("div", "chart-main");
@@ -2799,7 +2876,7 @@
     const entries = [];
     for (const key of bucket.keys) {
       for (const e of c.details.get(key) || []) {
-        if (e.partial && !absenceView.includePartial) continue;
+        if (!keepsKind(e.partial)) continue;
         if (absenceView.hidden.has(e.typeId)) continue;
         entries.push(Object.assign({ day: key }, e));
       }
@@ -2896,7 +2973,7 @@
 
     if (totalInView === 0) {
       const card = el("div", "chart-card");
-      card.appendChild(emptyState("No approved absences in this view. Try a longer period, or include partial-day absences."));
+      card.appendChild(emptyState("No approved absences in this view. Try a longer period or another day type."));
       body.appendChild(card);
     } else if (types.length === 0) {
       const card = el("div", "chart-card");
@@ -2977,7 +3054,7 @@
       text(20, 34, 20, 600, "#18223a", "Absence in Management Unit");
       text(20, 58, 13, 400, "#4a5870", "Management Unit: " + c.muName + "   |   Period: " + absenceView.viewFrom + " to " + absenceView.viewTo);
       text(20, 78, 13, 400, "#4a5870", "Granularity: " + granLabel + "   |   " +
-           (absenceView.includePartial ? "Full and partial days" : "Full days only") +
+           (dayTypeText().charAt(0).toUpperCase() + dayTypeText().slice(1)) +
            "   |   Agents in unit: " + c.agents + " (dashed line)");
 
       // The chart, copied as it is on screen
