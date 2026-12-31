@@ -141,7 +141,7 @@
 
     /* ---------- Export ---------- */
     .csv-option { display: flex; flex-direction: column; gap: 6px; font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
-    .export-item { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px; background: linear-gradient(180deg, #fbfcff, var(--primary-softer)); transition: box-shadow 0.2s, border-color 0.2s; }
+    .export-item { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px; background: linear-gradient(180deg, #fbfcff, var(--primary-softer)); transition: box-shadow 0.2s, border-color 0.2s; }
     .export-item:hover { border-color: var(--line-strong); box-shadow: var(--shadow-2); }
     .export-item:last-child { margin-bottom: 0; }
     .export-item h3 { margin: 0 0 6px 0; font-size: 0.98rem; font-weight: 700; color: var(--ink); }
@@ -227,6 +227,11 @@
     .callout-chip { font-size: 0.72rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; box-shadow: inset 0 0 0 1px currentColor; }
     .callout-range { font-size: 0.74rem; opacity: 0.92; margin-top: 7px; }
     .callout-empty { font-size: 0.8rem; color: var(--muted); padding: 6px 2px 2px; }
+    .callout-share { height: 6px; border-radius: 999px; background: rgba(127, 127, 127, 0.3); margin-top: 10px; overflow: hidden; }
+    .callout-share-fill { height: 100%; border-radius: 999px; background: currentColor; transform-origin: left center; animation: growX 0.5s var(--ease) both; }
+    .cal-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; align-items: start; }
+    .cal-top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
+    @media (max-width: 800px) { .cal-top { grid-template-columns: 1fr; } .cal-top-right { align-items: flex-start; } }
 
     /* ---------- Management Unit tab ---------- */
     .chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 18px 0 8px 0; }
@@ -253,10 +258,13 @@
     .legend-panel h4 { margin: 0 0 4px 0; font-size: 0.98rem; font-weight: 800; color: var(--ink); }
     .legend-hint { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; line-height: 1.45; }
     .donut-wrap { position: relative; display: flex; justify-content: center; margin: 8px 0 12px; }
-    .donut-arc { animation: donutIn 0.9s var(--ease) backwards; }
+    .donut-arc { cursor: pointer; animation: donutIn 0.9s var(--ease) backwards; transition: stroke-width 0.18s var(--ease), opacity 0.18s; }
+    .donut-arc.active { stroke-width: 27; }
+    .donut-wrap.hovering .donut-arc:not(.active) { opacity: 0.32; }
+    .donut-slot { min-width: 150px; }
     .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
     .donut-total { font-family: var(--font-head); font-size: 1.7rem; font-weight: 800; color: var(--ink); line-height: 1; }
-    .donut-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+    .donut-label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
     .legend-row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 9px; cursor: pointer; font-size: 0.85rem; transition: background 0.15s; }
     .legend-row:hover { background: #fff; box-shadow: var(--shadow-1); }
     .legend-row.is-hidden { opacity: 0.45; }
@@ -302,9 +310,23 @@
     .modal-foot { margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .modal-foot .count { flex: 1; font-size: 0.82rem; color: var(--muted); }
 
+    /* ---------- Next-step guide: a flashing arrow pointing at what to click ---------- */
+    .guide { position: fixed; z-index: 45; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+    .guide[hidden] { display: none; }
+    .guide.below { flex-direction: column; gap: 6px; }
+    .guide.right { animation: guideNudgeX 1.1s ease-in-out infinite; }
+    .guide.below { animation: guideNudgeY 1.1s ease-in-out infinite; }
+    .guide-arrow { display: block; filter: drop-shadow(0 4px 12px rgba(255, 69, 26, 0.7)); animation: guideBlink 1.1s ease-in-out infinite; }
+    .guide-label { background: var(--ink); color: #fff; font-size: 0.8rem; font-weight: 600; padding: 7px 13px; border-radius: 999px; box-shadow: var(--shadow-3); white-space: nowrap; }
+    .guide-target { animation: guideRing 1.4s ease-out infinite; }
+    @keyframes guideNudgeX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-10px); } }
+    @keyframes guideNudgeY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @keyframes guideBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    @keyframes guideRing { 0% { box-shadow: 0 0 0 0 rgba(255, 69, 26, 0.65); } 70%, 100% { box-shadow: 0 0 0 10px rgba(255, 69, 26, 0); } }
+
     /* ---------- Printing the absence chart ---------- */
     @media print {
-      .topbar, .tabs, .sidebar, .statusbar, .no-print { display: none !important; }
+      .topbar, .tabs, .sidebar, .statusbar, .guide, .no-print { display: none !important; }
       body { background: #fff; }
       body::before { display: none; }
       .layout { display: block; margin: 0; padding: 0; max-width: none; }
@@ -406,15 +428,15 @@
             <option value=",">Comma ( , ) for other tools</option>
           </select>
         </label>
-        <div class="export-item">
+        <div class="export-item" id="exportAgentItem">
           <h3>Agent time off</h3>
           <p class="hint">This exports all Time Off requests for selected period and selected agent.</p>
           <button class="btn btn-primary wide" id="exportBtn">Export CSV</button>
         </div>
-        <div class="export-item">
+        <div class="export-item" id="exportMuItem" hidden>
           <h3>Management Unit time off</h3>
           <p class="hint">This exports all Time Off requests for all agents in the selected Management Unit for the selected period.</p>
-          <button class="btn btn-primary wide" id="exportMuBtn">Export Management Unit (CSV)</button>
+          <button class="btn btn-primary wide" id="exportMuBtn">Export MU to CSV</button>
         </div>
       </section>
     </aside>
@@ -422,19 +444,21 @@
     <section class="content">
     <div id="tabCalendar">
       <div class="panel calendar-panel">
-        <div class="cal-header">
-          <div>
+        <div class="cal-top">
+          <div class="cal-top-left">
             <h2 class="cal-title">Time off calendar</h2>
             <div class="cal-sub" id="calSubtitle">Select an agent to view time off.</div>
+            <div class="legend" id="legend"></div>
           </div>
-          <div class="seg" role="group" aria-label="Day type">
-            <button id="filterAll" data-filter="all">All approved</button>
-            <button id="filterFull" data-filter="full">Full day</button>
-            <button id="filterPartial" data-filter="partial">Partial day</button>
+          <div class="cal-top-right">
+            <div class="seg" role="group" aria-label="Day type">
+              <button id="filterAll" data-filter="all">All approved</button>
+              <button id="filterFull" data-filter="full">Full day</button>
+              <button id="filterPartial" data-filter="partial">Partial day</button>
+            </div>
+            <div class="donut-slot" id="indDonut"></div>
           </div>
         </div>
-
-        <div class="legend" id="legend"></div>
         <div id="calendar"><div class="placeholder">Log in, then choose a Business Unit, Management Unit and Agent.</div></div>
       </div>
     </div>
@@ -650,6 +674,7 @@
     $("exportBtn").disabled = !loggedIn || !selectedAgent;
     $("exportMuBtn").disabled = !loggedIn || !selectedMU;
     $("refreshAbsenceBtn").disabled = !loggedIn || !selectedMU;
+    updateGuide();
   }
 
   function showMessage(text, isError) {
@@ -727,6 +752,7 @@
 
   function setBusy() {
     $("result").classList.toggle("busy", activeRequests > 0);
+    updateGuide();
   }
 
   async function apiGet(pathWithQuery) {
@@ -857,6 +883,7 @@
 
   function closePicker() {
     $("pickerModal").hidden = true;
+    updateGuide();
     pickerOnPick = null;
     pickerAllItems = [];
     visibleItems = [];
@@ -901,6 +928,7 @@
     $("pickerList").innerHTML = "";
     $("pickerConfirm").disabled = true;
     $("pickerModal").hidden = false;
+    updateGuide();
 
     setPickerStatus("Retrieving " + label + " from Genesys...", false);
     showMessage("Retrieving " + label + " from Genesys...");
@@ -940,6 +968,7 @@
     allApproved = [];
     selectedTypeIds = new Set();
     $("legend").innerHTML = "";
+    $("indDonut").innerHTML = "";
     renderCalendar();
     updateSelection();
   }
@@ -1319,6 +1348,8 @@
   function renderLegend() {
     const legend = $("legend");
     legend.innerHTML = "";
+    $("indDonut").innerHTML = "";
+    hideDayCallout();
 
     const rows = visibleDayRows();
     const counts = new Map();
@@ -1361,6 +1392,12 @@
       share.appendChild(piece);
     }
     legend.appendChild(share);
+
+    // Donut of the activity codes that are ticked, with the same counts as the chips
+    const donutItems = [...counts.entries()]
+      .filter(([typeId]) => selectedTypeIds.has(typeId))
+      .map(([typeId, value]) => ({ typeId, name: names.get(typeId), value }));
+    $("indDonut").appendChild(drawDonut(donutItems, null));
   }
 
   function legendItem(text, color, count, checked, onChange, isAll) {
@@ -1833,9 +1870,12 @@
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
     $("tabCalendar").hidden = name !== "calendar";
     $("tabAbsence").hidden = name !== "absence";
-    $("exportPanel").hidden = name === "absence";
+    $("exportPanel").hidden = false;
+    $("exportAgentItem").hidden = name === "absence";
+    $("exportMuItem").hidden = name !== "absence";
     $("agentBtn").hidden = name === "absence";
     if (name === "absence") renderAbsence();
+    updateGuide();
   }
 
   // ---------- agents and absence in Management Unit ----------
@@ -2369,18 +2409,15 @@
     return s;
   }
 
-  // Donut: the share of each visible activity code in the current view
-  function buildDonut(c, days, allTypes) {
-    const items = allTypes
-      .filter(t => !absenceView.hidden.has(t.typeId))
-      .map(t => ({ typeId: t.typeId, value: days.reduce((s, d) => s + countFor(c, d, t.typeId), 0) }))
-      .filter(i => i.value > 0);
+  // Donut chart: the share of each activity code. Hovering over a ring segment opens a
+  // callout in the colour of that activity code, and the segment grows while the rest fade.
+  function drawDonut(items, opts) {
     const total = items.reduce((s, i) => s + i.value, 0);
     const wrap = el("div", "donut-wrap");
     if (total === 0) return wrap;
 
-    const size = 138, stroke = 20, mid = size / 2;
-    const r = (size - stroke) / 2;
+    const size = 150, stroke = 20, mid = size / 2;
+    const r = 58;
     const circ = 2 * Math.PI * r;
     const svg = svgEl("svg", {
       width: size, height: size, viewBox: "0 0 " + size + " " + size,
@@ -2388,6 +2425,13 @@
     });
     svg.appendChild(svgEl("circle", { cx: mid, cy: mid, r, fill: "none", stroke: "#e8eefb", "stroke-width": stroke }));
 
+    const center = el("div", "donut-center");
+    const number = el("div", "donut-total", "0");
+    const label = el("div", "donut-label", "absences");
+    center.appendChild(number);
+    center.appendChild(label);
+
+    let settled = false;   // true once the count-up has finished
     let offset = 0;
     items.forEach((it, idx) => {
       const len = (it.value / total) * circ;
@@ -2399,34 +2443,104 @@
         transform: "rotate(-90 " + mid + " " + mid + ")",
         class: "donut-arc", style: "animation-delay:" + (idx * 90) + "ms"
       });
-      const tip = document.createElementNS("http://www.w3.org/2000/svg", "title");
-      tip.textContent = (c.typeNames.get(it.typeId) || "Unknown") + ": " + it.value +
-                        " (" + Math.round((it.value / total) * 100) + "%)";
-      arc.appendChild(tip);
+      arc.addEventListener("mouseenter", e => {
+        wrap.classList.add("hovering");
+        arc.classList.add("active");
+        if (settled) {
+          number.textContent = String(it.value);
+          label.textContent = it.name;
+        }
+        showDonutCallout(it, total, svg, e.clientY);
+        if (opts && opts.onHover) opts.onHover(it.typeId);
+      });
+      arc.addEventListener("mousemove", e => positionCalloutBeside(svg, e.clientY));
+      arc.addEventListener("mouseleave", () => {
+        wrap.classList.remove("hovering");
+        arc.classList.remove("active");
+        number.textContent = String(total);
+        label.textContent = "absences";
+        hideDayCallout();
+        if (opts && opts.onHover) opts.onHover("");
+      });
       svg.appendChild(arc);
       offset += len;
     });
     wrap.appendChild(svg);
-
-    const center = el("div", "donut-center");
-    const number = el("div", "donut-total", "0");
-    center.appendChild(number);
-    center.appendChild(el("div", "donut-label", "absences"));
     wrap.appendChild(center);
 
     // Count-up for the total in the middle
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       number.textContent = String(total);
+      settled = true;
     } else {
       const startedAt = performance.now();
       const step = now => {
         const t = Math.min(1, (now - startedAt) / 700);
-        number.textContent = String(Math.round(total * (1 - Math.pow(1 - t, 3))));
-        if (t < 1) requestAnimationFrame(step);
+        if (!wrap.classList.contains("hovering")) {
+          number.textContent = String(Math.round(total * (1 - Math.pow(1 - t, 3))));
+        }
+        if (t < 1) requestAnimationFrame(step); else settled = true;
       };
       requestAnimationFrame(step);
     }
     return wrap;
+  }
+
+  // Callout for one ring segment, in the colour of its activity code
+  function showDonutCallout(it, total, anchor, pointerY) {
+    const box = ensureCallout();
+    box.innerHTML = "";
+    const percent = Math.round((it.value / total) * 100);
+    const color = colorFor(it.typeId);
+
+    box.appendChild(el("div", "callout-head", "Share of absences"));
+    const card = el("div", "callout-item");
+    card.style.background = color;
+    card.style.color = textOn(color);
+    card.appendChild(el("div", "callout-type", it.name));
+
+    const meta = el("div", "callout-meta");
+    meta.appendChild(el("span", "callout-chip", it.value + (it.value === 1 ? " absence" : " absences")));
+    meta.appendChild(el("span", "callout-chip", percent + "% of " + total));
+    card.appendChild(meta);
+
+    const track = el("div", "callout-share");
+    const fill = el("div", "callout-share-fill");
+    fill.style.width = Math.max(percent, 2) + "%";
+    track.appendChild(fill);
+    card.appendChild(track);
+
+    box.appendChild(card);
+    box.hidden = false;
+    positionCalloutBeside(anchor, pointerY);
+  }
+
+  // Places the callout to the left of the donut (or to the right when there is no room),
+  // at the height of the pointer, so the donut and the buttons above it stay visible
+  function positionCalloutBeside(anchor, pointerY) {
+    const box = ensureCallout();
+    const r = anchor.getBoundingClientRect();
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    let left = r.left - w - 14;
+    if (left < 8) left = r.right + 14;
+    let top = Math.min(Math.max(r.top, pointerY - h / 2), Math.max(r.top, r.bottom - h));
+    top = Math.max(8, Math.min(top, window.innerHeight - h - 8));
+    box.style.left = Math.max(8, left) + "px";
+    box.style.top = top + "px";
+  }
+
+  // The Management Unit tab: the share of each visible activity code in the current view
+  function buildDonut(c, days, allTypes) {
+    const items = allTypes
+      .filter(t => !absenceView.hidden.has(t.typeId))
+      .map(t => ({
+        typeId: t.typeId,
+        name: c.typeNames.get(t.typeId) || "Unknown",
+        value: days.reduce((s, d) => s + countFor(c, d, t.typeId), 0)
+      }))
+      .filter(i => i.value > 0);
+    return drawDonut(items, { onHover: highlightType });
   }
 
   function legendLine() {
@@ -2692,6 +2806,7 @@
 
   function renderAbsence() {
     hideDayCallout();
+    updateGuide();
     const scroller = document.getElementById("absenceChart");
     const savedScroll = scroller ? scroller.scrollLeft : 0;
     const body = $("absenceBody");
@@ -2886,6 +3001,119 @@
   $("refreshAbsenceBtn").addEventListener("click", () => loadAbsence());
   $("pngBtn").addEventListener("click", exportChartPng);
   $("printBtn").addEventListener("click", printAbsence);
+
+  // ---------- next-step guide ----------
+  // A flashing arrow that points at the control the user has to click next.
+  let guideEl = null;
+  let guideTargetEl = null;
+  let guideKey = "";
+
+  function ensureGuide() {
+    if (!guideEl) {
+      guideEl = document.createElement("div");
+      guideEl.className = "guide";
+      guideEl.setAttribute("aria-hidden", "true");
+      guideEl.hidden = true;
+      document.body.appendChild(guideEl);
+    }
+    return guideEl;
+  }
+
+  function guideArrow(direction) {
+    const svg = svgEl("svg", {
+      class: "guide-arrow",
+      width: direction === "left" ? 62 : 46,
+      height: direction === "left" ? 46 : 62,
+      viewBox: direction === "left" ? "0 0 46 34" : "0 0 34 46"
+    });
+    svg.appendChild(svgEl("path", {
+      d: direction === "left"
+        ? "M2 17 L19 2 V10.5 H44 V23.5 H19 V32 Z"
+        : "M17 2 L32 19 H23.5 V44 H10.5 V19 H2 Z",
+      fill: "#ff451a", stroke: "#ffffff", "stroke-width": 2.5, "stroke-linejoin": "round"
+    }));
+    return svg;
+  }
+
+  // The next thing the user must click, or null when nothing is needed
+  function nextGuideStep() {
+    if (!$("pickerModal").hidden) return null;     // a list is open: the user is already choosing
+    if (activeRequests > 0) return null;           // data is being read
+
+    if (!getToken()) {
+      return { el: $("loginBtn"), side: "below", text: "Start here: log in to Genesys Cloud" };
+    }
+    if (!selectedBU) return { el: $("buBtn"), side: "right", text: "Choose a Business Unit" };
+    if (!selectedMU) return { el: $("muBtn"), side: "right", text: "Now choose a Management Unit" };
+
+    if (activeTab === "calendar") {
+      if (!selectedAgent) return { el: $("agentBtn"), side: "right", text: "Then choose an agent" };
+      return null;
+    }
+
+    const c = absenceCache;
+    const loaded = c && c.muId === selectedMU.id && c.from === periodFrom && c.to === periodTo;
+    if (!loaded && !absenceLoading) {
+      return { el: $("refreshAbsenceBtn"), side: "below", text: "Click to load the absences" };
+    }
+    return null;
+  }
+
+  function updateGuide() {
+    const box = ensureGuide();
+    const step = nextGuideStep();
+
+    if (guideTargetEl && (!step || guideTargetEl !== step.el)) {
+      guideTargetEl.classList.remove("guide-target");
+      guideTargetEl = null;
+    }
+    if (!step || step.el.hidden) { box.hidden = true; return; }
+
+    const r = step.el.getBoundingClientRect();
+    if (r.width === 0 || r.bottom < 0 || r.top > window.innerHeight) { box.hidden = true; return; }
+
+    if (guideTargetEl !== step.el) {
+      step.el.classList.add("guide-target");
+      guideTargetEl = step.el;
+    }
+
+    // Rebuild only when the step changes, so the animation is not restarted on every update
+    const key = step.side + "|" + step.text;
+    if (guideKey !== key) {
+      guideKey = key;
+      box.innerHTML = "";
+      box.appendChild(guideArrow(step.side === "right" ? "left" : "up"));
+      const label = document.createElement("span");
+      label.className = "guide-label";
+      label.textContent = step.text;
+      box.appendChild(label);
+    }
+    box.className = "guide " + step.side;
+    box.hidden = false;
+
+    const w = box.offsetWidth;
+    const h = box.offsetHeight;
+    let left, top;
+    if (step.side === "right") {
+      left = r.right + 10;
+      top = r.top + r.height / 2 - h / 2;
+    } else {
+      left = r.left + r.width / 2 - w / 2;
+      top = r.bottom + 8;
+    }
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    top = Math.max(8, Math.min(top, window.innerHeight - h - 8));
+    box.style.left = left + "px";
+    box.style.top = top + "px";
+  }
+
+  let guideFrame = 0;
+  function scheduleGuide() {
+    if (guideFrame) return;
+    guideFrame = requestAnimationFrame(() => { guideFrame = 0; updateGuide(); });
+  }
+  window.addEventListener("resize", scheduleGuide);
+  window.addEventListener("scroll", scheduleGuide, true);
 
   // ---------- start ----------
   (async () => {
