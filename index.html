@@ -178,6 +178,10 @@
     .legend-item:hover { border-color: var(--primary); transform: translateY(-1px); box-shadow: var(--shadow-2); }
     .legend-item input { margin: 0; cursor: pointer; accent-color: var(--primary); }
     .legend-item.all { font-weight: 700; color: var(--ink); }
+    .legend-item.is-off { opacity: 0.5; }
+    .legend-item.static { cursor: default; }
+    .legend-item.static:hover { transform: none; box-shadow: none; border-color: var(--line); }
+    .legend-item .legend-swatch { flex: none; }
     .swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
     .share-bar { flex: 1 1 100%; display: flex; gap: 2px; height: 10px; margin-top: 6px; border-radius: 999px; overflow: hidden; }
     .share-seg { height: 100%; min-width: 3px; transform-origin: left center; animation: growX 0.7s var(--ease) both; }
@@ -242,7 +246,7 @@
     .chart-card { margin-top: 12px; padding: 20px 22px; animation: fadeUp 0.5s var(--ease) both; }
     .chart-title { font-family: var(--font-head); font-size: 1.12rem; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
     .chart-sub { font-size: 0.84rem; color: var(--muted); margin: 3px 0 14px 0; }
-    .chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; align-items: start; }
+    .chart-grid { display: block; }
     .chart-main { min-width: 0; }
     .chart-scroll { overflow-x: auto; padding-bottom: 4px; }
     .chart-scroll svg { display: block; }
@@ -436,7 +440,7 @@
         <div class="export-item" id="exportMuItem" hidden>
           <h3>Management Unit time off</h3>
           <p class="hint">This exports all Time Off requests for all agents in the selected Management Unit for the selected period.</p>
-          <button class="btn btn-primary wide" id="exportMuBtn">Export MU to CSV</button>
+          <button class="btn btn-primary wide" id="exportMuBtn">Export CSV</button>
         </div>
       </section>
     </aside>
@@ -465,15 +469,19 @@
 
     <div id="tabAbsence" hidden>
       <div class="panel calendar-panel" id="absencePanel">
-        <div class="cal-header">
-          <div>
+        <div class="cal-top">
+          <div class="cal-top-left">
             <h2 class="cal-title">Absence in Management Unit</h2>
             <div class="cal-sub" id="absenceSubtitle">Select a Business Unit and a Management Unit to view absences.</div>
+            <div class="legend" id="absenceLegend"></div>
           </div>
-          <div class="actions no-print">
-            <button class="btn btn-outline" id="pngBtn" disabled>Download PNG</button>
-            <button class="btn btn-outline" id="printBtn" disabled>Print / Save as PDF</button>
-            <button class="btn btn-accent" id="refreshAbsenceBtn" disabled>Refresh data</button>
+          <div class="cal-top-right">
+            <div class="actions no-print">
+              <button class="btn btn-outline" id="pngBtn" disabled>Download PNG</button>
+              <button class="btn btn-outline" id="printBtn" disabled>Print / Save as PDF</button>
+              <button class="btn btn-accent" id="refreshAbsenceBtn" disabled>Refresh data</button>
+            </div>
+            <div class="donut-slot" id="absDonut"></div>
           </div>
         </div>
         <div id="absenceBody"></div>
@@ -2195,7 +2203,8 @@
     const n = Math.max(buckets.length, 1);
     const minSlot = g === "day" ? 6 : g === "week" ? 22 : 36;
     const maxSlot = g === "day" ? 26 : g === "week" ? 60 : 90;
-    const base = Math.min(maxSlot, Math.max(minSlot, Math.floor(1000 / n)));
+    const available = Math.max(600, ($("absenceBody").clientWidth || 1000) - 130);
+    const base = Math.min(maxSlot, Math.max(minSlot, Math.floor(available / n)));
     const slot = Math.max(minSlot, Math.round(base * absenceView.zoom));
     const left = 56, right = 16, top = 16, plotH = 300, bottom = 74;
     const plotW = n * slot;
@@ -2549,38 +2558,75 @@
     return s;
   }
 
-  // Legend beside the chart: checkboxes show or hide a code, hovering highlights it
-  function legendPanel(c, days, allTypes) {
-    const panel = el("div", "legend-panel");
-    panel.appendChild(el("h4", null, "Activity codes"));
-    panel.appendChild(el("div", "legend-hint", "Tick to show or hide. Hover to highlight in the chart."));
-    panel.appendChild(buildDonut(c, days, allTypes));
+  // One chip for an activity code above the chart: same look as on the individual tab,
+  // with the pattern swatch as a second cue besides the colour
+  function absenceChip(text, typeId, count, checked, onChange, isAll) {
+    const label = el("label", "legend-item" + (isAll ? " all" : "") + (!isAll && !checked ? " is-off" : ""));
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = checked;
+    box.addEventListener("change", () => onChange(box.checked));
+    label.appendChild(box);
+    if (typeId) label.appendChild(legendSwatch(typeId));
+    label.appendChild(el("span", null, text + " (" + count + ")"));
+    return label;
+  }
+
+  // The activity codes as chips above the chart, a share bar, the agent-count entry,
+  // and the donut at the top right, the same arrangement as on the individual tab
+  function renderAbsenceLegend(c, days, allTypes) {
+    const box = $("absenceLegend");
+    const slot = $("absDonut");
+    box.innerHTML = "";
+    slot.innerHTML = "";
+    if (allTypes.length === 0) return;
+
+    const counts = new Map();
+    for (const t of allTypes) {
+      counts.set(t.typeId, days.reduce((s, d) => s + countFor(c, d, t.typeId), 0));
+    }
+    const visible = allTypes.filter(t => !absenceView.hidden.has(t.typeId));
+    const visibleTotal = visible.reduce((s, t) => s + counts.get(t.typeId), 0);
+
+    box.appendChild(absenceChip("All types", null, visibleTotal, visible.length === allTypes.length, checked => {
+      absenceView.hidden = checked ? new Set() : new Set(allTypes.map(t => t.typeId));
+      absenceView.drill = null;
+      renderAbsence();
+    }, true));
 
     for (const t of allTypes) {
-      const hidden = absenceView.hidden.has(t.typeId);
-      const row = el("label", "legend-row" + (hidden ? " is-hidden" : ""));
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.checked = !hidden;
-      box.addEventListener("change", () => {
-        if (box.checked) absenceView.hidden.delete(t.typeId); else absenceView.hidden.add(t.typeId);
-        renderAbsence();
-      });
-      row.appendChild(box);
-      row.appendChild(legendSwatch(t.typeId));
-      row.appendChild(el("span", "legend-name", c.typeNames.get(t.typeId) || "Unknown"));
-      const count = days.reduce((s, d) => s + countFor(c, d, t.typeId), 0);
-      row.appendChild(el("span", "legend-count", String(count)));
-      row.addEventListener("mouseenter", () => highlightType(t.typeId));
-      row.addEventListener("mouseleave", () => highlightType(""));
-      panel.appendChild(row);
+      const chip = absenceChip(c.typeNames.get(t.typeId) || "Unknown", t.typeId, counts.get(t.typeId),
+        !absenceView.hidden.has(t.typeId), checked => {
+          if (checked) absenceView.hidden.delete(t.typeId); else absenceView.hidden.add(t.typeId);
+          absenceView.drill = null;
+          renderAbsence();
+        }, false);
+      chip.addEventListener("mouseenter", () => highlightType(t.typeId));
+      chip.addEventListener("mouseleave", () => highlightType(""));
+      box.appendChild(chip);
     }
 
-    const threshold = el("div", "legend-row threshold-row");
+    // The dashed line in the chart
+    const threshold = el("div", "legend-item static");
     threshold.appendChild(legendLine());
-    threshold.appendChild(el("span", "legend-name", "Agents in unit (" + c.agents + ")"));
-    panel.appendChild(threshold);
-    return panel;
+    threshold.appendChild(el("span", null, "Agents in unit (" + c.agents + ")"));
+    box.appendChild(threshold);
+
+    // The share of each visible activity code as one bar
+    if (visibleTotal > 0) {
+      const share = el("div", "share-bar");
+      for (const t of visible) {
+        const piece = el("div", "share-seg");
+        piece.style.flex = counts.get(t.typeId) + " 1 0";
+        piece.style.background = colorFor(t.typeId);
+        piece.title = (c.typeNames.get(t.typeId) || "Unknown") + ": " + counts.get(t.typeId) +
+                      " (" + Math.round((counts.get(t.typeId) / visibleTotal) * 100) + "%)";
+        share.appendChild(piece);
+      }
+      box.appendChild(share);
+    }
+
+    slot.appendChild(buildDonut(c, days, allTypes));
   }
 
   // Granularity, partial-day switch, zoom and the current view
@@ -2714,7 +2760,6 @@
     main.appendChild(scroll);
     main.appendChild(buildOverview(c, allDays, types));
     grid.appendChild(main);
-    grid.appendChild(legendPanel(c, days, allTypes));
     card.appendChild(grid);
     card.appendChild(el("div", "chart-foot",
       "Each bar is split by activity code. The dashed line is the number of agents in the unit. " +
@@ -2811,6 +2856,8 @@
     const savedScroll = scroller ? scroller.scrollLeft : 0;
     const body = $("absenceBody");
     body.innerHTML = "";
+    $("absenceLegend").innerHTML = "";
+    $("absDonut").innerHTML = "";
 
     if (!selectedMU) {
       $("absenceSubtitle").textContent = "Select a Business Unit and a Management Unit to view absences.";
@@ -2839,6 +2886,7 @@
     const allDays = dayKeysBetween(c.from, c.to);
     const allTypes = orderedTypes(c, days, false);
     const types = allTypes.filter(t => !absenceView.hidden.has(t.typeId));
+    renderAbsenceLegend(c, days, allTypes);
     const g = absenceView.granularity;
     const buckets = buildBuckets(days, g);
     const totalInView = days.reduce((s, d) => s + dayTotal(c, d, types), 0);
