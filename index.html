@@ -130,10 +130,15 @@
     .step-value.set { color: var(--primary); background: var(--primary-soft); padding: 2px 10px; border-radius: 999px; font-weight: 600; }
 
     /* ---------- Period ---------- */
-    .year-stack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; background: var(--primary-soft); border-radius: var(--radius-md); margin-bottom: 14px; }
+    .year-stack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 4px; background: var(--primary-soft); border-radius: var(--radius-md); margin-bottom: 14px; }
     .year-stack .btn { padding: 0.45rem 0.4rem; font-size: 0.82rem; background: transparent; color: var(--primary); border: 0; box-shadow: none; }
     .year-stack .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.7); transform: none; }
     .year-stack .btn.active { background: var(--primary); color: #fff; box-shadow: 0 4px 10px rgba(33, 67, 162, 0.3); }
+    .year-stack .btn { padding: 0.45rem 0; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+    .year-stack .btn.is-default { color: var(--brand); font-weight: 800; }
+    .year-stack .btn.is-default::after { content: ""; display: block; width: 5px; height: 5px; margin: 3px auto 0; border-radius: 50%; background: var(--brand); }
+    .year-stack .btn.is-default.active { color: #fff; }
+    .year-stack .btn.is-default.active::after { background: #fff; }
     .date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .date-row label { min-width: 0; display: flex; flex-direction: column; gap: 5px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
     .date-row input[type="date"], .csv-option select { font: inherit; font-size: 0.86rem; font-weight: 400; padding: 0.5rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--text); background: #fff; width: 100%; min-width: 0; transition: border-color 0.15s, box-shadow 0.15s; }
@@ -444,9 +449,10 @@
       <section class="panel">
         <h2 class="panel-title">2 &middot; Period</h2>
         <div class="year-stack">
-          <button class="btn" id="prevYearBtn">Previous</button>
-          <button class="btn" id="curYearBtn">Current</button>
-          <button class="btn" id="nextYearBtn">Next</button>
+          <button class="btn" id="y2BackBtn">Year</button>
+          <button class="btn" id="prevYearBtn">Year</button>
+          <button class="btn is-default" id="curYearBtn">Year</button>
+          <button class="btn" id="nextYearBtn">Year</button>
         </div>
         <div class="date-row">
           <label>From <input type="date" id="fromDate"></label>
@@ -707,6 +713,7 @@
     $("muBtn").disabled = !loggedIn || !selectedBU;
     $("agentBtn").disabled = !loggedIn || !selectedMU;
     $("loadTimeOffBtn").disabled = !loggedIn;
+    $("y2BackBtn").disabled = !loggedIn;
     $("prevYearBtn").disabled = !loggedIn;
     $("curYearBtn").disabled = !loggedIn;
     $("nextYearBtn").disabled = !loggedIn;
@@ -1250,6 +1257,7 @@
     const from = $("fromDate").value;
     const to = $("toDate").value;
     const isYear = yr => from === yr + "-01-01" && to === yr + "-12-31";
+    $("y2BackBtn").classList.toggle("active", isYear(now - 2));
     $("prevYearBtn").classList.toggle("active", isYear(now - 1));
     $("curYearBtn").classList.toggle("active", isYear(now));
     $("nextYearBtn").classList.toggle("active", isYear(now + 1));
@@ -1257,9 +1265,11 @@
 
   function setYearButtonLabels() {
     const now = new Date().getFullYear();
+    $("y2BackBtn").textContent = now - 2;
     $("prevYearBtn").textContent = now - 1;
     $("curYearBtn").textContent = now;
     $("nextYearBtn").textContent = now + 1;
+    $("curYearBtn").title = "Current year (default)";
   }
 
   // Applies the From and To dates and reloads the agent's time off, if an agent is selected
@@ -1989,6 +1999,7 @@
   $("pickerModal").addEventListener("click", e => { if (e.target.id === "pickerModal") closePicker(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pickerModal").hidden) closePicker(); });
 
+  $("y2BackBtn").addEventListener("click", () => { setYear(new Date().getFullYear() - 2); applyPeriod(); });
   $("prevYearBtn").addEventListener("click", () => { setYear(new Date().getFullYear() - 1); applyPeriod(); });
   $("curYearBtn").addEventListener("click", () => { setYear(new Date().getFullYear()); applyPeriod(); });
   $("nextYearBtn").addEventListener("click", () => { setYear(new Date().getFullYear() + 1); applyPeriod(); });
