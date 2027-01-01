@@ -201,6 +201,14 @@
     .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2143a2, #3b6bff, #7c4dff, #3b6bff, #2143a2); background-size: 300% 100%; animation: shimmer 2.2s linear infinite; transition: width 0.5s var(--ease); }
     .progress-text { margin-top: 12px; font-size: 0.9rem; color: var(--text); }
     .progress-note { margin-top: 6px; font-size: 0.8rem; color: var(--muted); }
+    .progress-steps { list-style: none; margin: 16px 0 4px 0; padding: 0; display: grid; gap: 8px; }
+    .progress-step { display: flex; align-items: center; gap: 10px; font-size: 0.84rem; color: var(--muted); }
+    .progress-step.active { color: var(--ink); font-weight: 600; }
+    .progress-step.done { color: var(--text); }
+    .progress-step .step-icon { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); display: flex; align-items: center; justify-content: center; font-size: 0.66rem; color: #fff; box-sizing: border-box; }
+    .progress-step.done .step-icon { background: var(--success); border-color: var(--success); }
+    .progress-step.done .step-icon::after { content: "\2713"; }
+    .progress-step.active .step-icon { border-color: var(--primary); border-right-color: transparent; animation: spin 0.8s linear infinite; }
 
     /* ---------- Year calendar (individual) ---------- */
     .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
@@ -270,6 +278,9 @@
     .bar-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: growBar 0.7s var(--ease) backwards; }
     .overview-wrap { margin-top: 14px; border-top: 1px dashed var(--line-strong); padding-top: 10px; }
     .overview-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+    .overview-wrap { position: relative; }
+    .overview-tip { position: absolute; z-index: 5; background: var(--ink); color: #fff; font-size: 0.76rem; font-weight: 600; padding: 4px 11px; border-radius: 999px; white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-2); }
+    .overview-tip[hidden] { display: none; }
     .overview { width: 100%; height: 56px; display: block; cursor: crosshair; touch-action: none; border-radius: var(--radius-sm); background: var(--primary-softer); }
     .legend-panel { padding: 16px; background: linear-gradient(180deg, #ffffff, var(--primary-softer)); }
     .legend-panel h4 { margin: 0 0 4px 0; font-size: 0.98rem; font-weight: 800; color: var(--ink); }
@@ -306,13 +317,20 @@
     /* ---------- Status bar ---------- */
     .statusbar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: rgba(11, 21, 48, 0.94); backdrop-filter: blur(10px); color: #fff; padding: 12px 20px; border-radius: 14px; box-shadow: var(--shadow-3); font-size: 0.86rem; font-weight: 500; max-width: min(880px, 92vw); z-index: 40; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); }
     .statusbar.error { background: var(--error); }
-    .statusbar.busy { animation: busyPulse 1s ease-in-out infinite; }
-    .statusbar.busy::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, transparent 0%, #3b6bff 30%, #7c4dff 50%, #19b6d9 70%, transparent 100%); background-size: 200% 100%; animation: busySweep 1.1s linear infinite; }
+    .statusbar.busy { padding-left: 46px; animation: busyPulse 0.8s ease-in-out infinite; }
+    .statusbar.error.busy { animation-name: busyPulseError; }
+    .statusbar.busy::before { content: ""; position: absolute; left: 17px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.3); border-top-color: #ffffff; animation: spin 0.7s linear infinite; }
+    .statusbar.busy::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, transparent 0%, #3b6bff 25%, #a78bfa 50%, #19b6d9 75%, transparent 100%); background-size: 200% 100%; animation: busySweep 0.9s linear infinite; }
     @keyframes busyPulse {
-      0%, 100% { box-shadow: var(--shadow-3), 0 0 0 0 rgba(59, 107, 255, 0); }
-      50% { box-shadow: var(--shadow-3), 0 0 0 5px rgba(59, 107, 255, 0.7), 0 0 26px rgba(124, 77, 255, 0.55); }
+      0%, 100% { background-color: rgba(11, 21, 48, 0.96); box-shadow: var(--shadow-3), 0 0 0 0 rgba(59, 107, 255, 0); }
+      50% { background-color: rgba(33, 67, 162, 0.98); box-shadow: var(--shadow-3), 0 0 0 6px rgba(59, 107, 255, 0.75), 0 0 36px rgba(124, 77, 255, 0.7); }
+    }
+    @keyframes busyPulseError {
+      0%, 100% { background-color: #b51b37; box-shadow: var(--shadow-3), 0 0 0 0 rgba(181, 27, 55, 0); }
+      50% { background-color: #d8304f; box-shadow: var(--shadow-3), 0 0 0 6px rgba(181, 27, 55, 0.6); }
     }
     @keyframes busySweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ---------- Picker dialog ---------- */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(11, 21, 48, 0.5); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; animation: fadeIn 0.2s ease-out; }
@@ -666,7 +684,7 @@
     selectedMU = null;
     resetAgentAndTimeOff();
     closePicker();
-    agentCache.clear();
+    clearAllCaches();
     absenceCache = null;
     showMessage("Logged out.");
     updateUi();
@@ -749,17 +767,23 @@
     }
   }
 
-  // Genesys allows 60 workforce management requests per minute for this account.
-  // Those calls are spaced about 1.1 seconds apart, and a 429 response is retried
-  // after the wait Genesys asks for, so no agent is skipped.
-  const WFM_GAP_MS = 1100;
+  // ---------- Requests to Genesys Cloud ----------
+  // Genesys allows about 60 workforce management requests per minute per user. Those calls are
+  // spaced out, and a 429 answer is retried after the wait Genesys asks for. Brief server errors
+  // (502, 503, 504), network drops and time-outs are retried after a growing pause.
+  const WFM_GAP_MS = 1050;
+  const REQUEST_TIMEOUT_MS = 45000;
+  const MAX_ATTEMPTS = 4;
   let nextWfmSlot = 0;
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const backoffMs = attempt => [1000, 3000, 6000][attempt - 1] || 6000;
 
   async function waitForWfmSlot() {
     const now = Date.now();
     const slot = Math.max(now, nextWfmSlot);
     nextWfmSlot = slot + WFM_GAP_MS;
-    if (slot > now) await new Promise(r => setTimeout(r, slot - now));
+    if (slot > now) await sleep(slot - now);
   }
 
   function retryDelaySeconds(text) {
@@ -767,8 +791,6 @@
     return m ? Number(m[1]) : 60;
   }
 
-  // Returns parsed JSON, or throws an Error whose message is a short, readable explanation.
-  // The raw Genesys response is kept in err.detail and printed to the console.
   let activeRequests = 0;   // Genesys requests in progress (including waits for the rate limit)
 
   function setBusy() {
@@ -776,45 +798,93 @@
     updateGuide();
   }
 
-  async function apiGet(pathWithQuery) {
+  function apiGet(pathWithQuery) {
+    return apiRequest("GET", pathWithQuery);
+  }
+
+  function apiPost(pathWithQuery, body) {
+    return apiRequest("POST", pathWithQuery, body);
+  }
+
+  async function apiRequest(method, pathWithQuery, body) {
     activeRequests++;
     setBusy();
     try {
-      return await apiGetRaw(pathWithQuery);
+      return await apiRequestRaw(method, pathWithQuery, body);
     } finally {
       activeRequests--;
       setBusy();
     }
   }
 
-  async function apiGetRaw(pathWithQuery) {
-    const token = getToken();
-    if (!token) {
-      throw new Error("Your login session has expired. Click 'Log in to Genesys Cloud' to continue.");
-    }
+  function sessionError() {
+    const err = new Error("Your login session has expired. Click 'Log in to Genesys Cloud' to continue.");
+    err.status = 401;
+    return err;
+  }
+
+  // Returns parsed JSON, or throws an Error whose message is a short, readable explanation.
+  // The raw Genesys answer is kept in err.detail and printed to the console.
+  async function apiRequestRaw(method, pathWithQuery, body) {
     const isWfm = pathWithQuery.indexOf("workforcemanagement") !== -1;
 
     for (let attempt = 1; ; attempt++) {
-      if (isWfm) await waitForWfmSlot();
-
-      let response;
-      try {
-        response = await fetch(API_BASE + "/" + pathWithQuery, {
-          headers: { Authorization: "Bearer " + token }
-        });
-      } catch (netErr) {
-        const err = new Error("Cannot reach Genesys Cloud. Check your internet connection or network settings.");
+      const token = getToken();
+      if (!token) {
+        clearSession();
+        updateUi();
+        throw sessionError();
+      }
+      if (navigator.onLine === false) {
+        const err = new Error("You appear to be offline. Check your internet connection, then try again.");
         err.status = 0;
-        err.detail = netErr.message;
         throw err;
       }
-      const text = await response.text();
+      if (isWfm) await waitForWfmSlot();
 
-      if (response.status === 429 && attempt < 4) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      const headers = { Authorization: "Bearer " + token };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+
+      let response;
+      let text;
+      try {
+        response = await fetch(API_BASE + "/" + pathWithQuery, {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+          signal: controller.signal
+        });
+        text = await response.text();
+      } catch (netErr) {
+        clearTimeout(timer);
+        if (attempt < MAX_ATTEMPTS) {
+          console.warn("Network problem on " + pathWithQuery + " (attempt " + attempt + "), retrying:", netErr && netErr.message);
+          await sleep(backoffMs(attempt));
+          continue;
+        }
+        const timedOut = netErr && netErr.name === "AbortError";
+        const err = new Error(timedOut
+          ? "Genesys Cloud did not answer in time while reading " + describeEndpoint(pathWithQuery) + ". Try again, or choose a shorter period."
+          : "Cannot reach Genesys Cloud. Check your internet connection or network settings, then try again.");
+        err.status = 0;
+        err.detail = netErr && netErr.message;
+        throw err;
+      }
+      clearTimeout(timer);
+
+      if (response.status === 429 && attempt < MAX_ATTEMPTS) {
         const wait = retryDelaySeconds(text) + 2;
         nextWfmSlot = Math.max(nextWfmSlot, Date.now() + wait * 1000);
-        showMessage("Genesys is limiting requests for a moment. Continuing automatically in " + wait + " s...");
-        await new Promise(r => setTimeout(r, wait * 1000));
+        showMessage("Genesys asked the tool to slow down (rate limit). Continuing automatically in " + wait + " s...");
+        await sleep(wait * 1000);
+        continue;
+      }
+
+      if ((response.status === 502 || response.status === 503 || response.status === 504) && attempt < MAX_ATTEMPTS) {
+        console.warn("Genesys " + response.status + " on " + pathWithQuery + " (attempt " + attempt + "), retrying.");
+        await sleep(backoffMs(attempt));
         continue;
       }
 
@@ -829,7 +899,17 @@
         err.detail = text.slice(0, 500);
         throw err;
       }
-      return JSON.parse(text);
+
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch (parseErr) {
+        console.error("Unreadable answer from Genesys on " + pathWithQuery + ":", text.slice(0, 300));
+        const err = new Error("Genesys Cloud sent an answer the tool could not read while reading " + describeEndpoint(pathWithQuery) + ". Try again.");
+        err.status = response.status;
+        err.detail = text.slice(0, 300);
+        throw err;
+      }
     }
   }
 
@@ -850,22 +930,55 @@
     return all;
   }
 
-  // Fetches full user records for a list of IDs, in parallel batches for speed
+  // Full user records for a list of IDs. Reads up to 100 users per request
+  // (GET /api/v2/users?id=...), then looks up one by one any user the bulk read did not return.
+  // Users that cannot be read at all are left out, as before.
   async function fetchUsersByIds(ids, onProgress) {
-    const out = [];
-    const BATCH = 10;
-    for (let i = 0; i < ids.length; i += BATCH) {
-      const batch = ids.slice(i, i + BATCH);
+    const unique = [...new Set(ids.filter(Boolean))];
+    const found = new Map();
+    const CHUNK = 100;
+    let stateFilter = "&state=any";   // include inactive users, for example former agents
+
+    for (let i = 0; i < unique.length; i += CHUNK) {
+      const chunk = unique.slice(i, i + CHUNK);
+      let data = null;
+      try {
+        data = await apiGet("users?pageSize=" + CHUNK + "&id=" + chunk.map(encodeURIComponent).join(",") + stateFilter);
+      } catch (err) {
+        if (/session/i.test(err.message)) throw err;
+        if (err.status === 400 && stateFilter) {   // the state filter is not accepted: read this chunk again without it
+          stateFilter = "";
+          i -= CHUNK;
+          continue;
+        }
+        // Any other problem: the one-by-one read below picks these users up
+      }
+      for (const u of (data && data.entities) || []) {
+        if (!u || !u.id) continue;
+        found.set(u.id, u);
+        userNameCache.set(u.id, labelOf(u));
+      }
+      if (onProgress) onProgress(found.size);
+    }
+
+    const missing = unique.filter(id => !found.has(id));
+    for (let i = 0; i < missing.length; i += 10) {
+      const batch = missing.slice(i, i + 10);
       const results = await Promise.all(batch.map(id =>
         apiGet("users/" + id).catch(err => {
           if (/session/i.test(err.message)) throw err;   // stop on login problems
-          return null;                                    // skip a single failed user
+          return null;                                    // skip a single user that cannot be read
         })
       ));
-      results.forEach(u => { if (u) out.push(u); });
-      if (onProgress) onProgress(out.length);
+      results.forEach(u => {
+        if (u && u.id) {
+          found.set(u.id, u);
+          userNameCache.set(u.id, labelOf(u));
+        }
+      });
+      if (onProgress) onProgress(found.size);
     }
-    return out;
+    return unique.map(id => found.get(id)).filter(Boolean);
   }
 
   // Name of a user by ID, cached so each user is looked up once
@@ -881,6 +994,14 @@
     }
     userNameCache.set(id, name);
     return name;
+  }
+
+  // Looks up many user names in one go (100 per request) before they are needed
+  async function prefetchUserNames(ids) {
+    const missing = [...new Set(ids.filter(Boolean))].filter(id => !userNameCache.has(id));
+    if (missing.length === 0) return;
+    await fetchUsersByIds(missing);
+    for (const id of missing) if (!userNameCache.has(id)) userNameCache.set(id, id);
   }
 
   // Finds a display name in the places Genesys may store it
@@ -998,7 +1119,7 @@
     return openList(
       "Select a Business Unit",
       "business units",
-      progress => readAllPages("workforcemanagement/businessunits", progress),
+      progress => getBusinessUnits(progress),
       pickBusinessUnit,
       "No business units found."
     );
@@ -1020,10 +1141,7 @@
     return openList(
       "Select a Management Unit in " + bu.name,
       "management units",
-      async progress => {
-        const all = await readAllPages("workforcemanagement/managementunits", progress);
-        return all.filter(mu => mu.businessUnit && mu.businessUnit.id === bu.id);
-      },
+      progress => getManagementUnitsOfBU(bu, progress),
       pickManagementUnit,
       "No management units found in " + bu.name + "."
     );
@@ -1145,15 +1263,16 @@
   }
 
   // Applies the From and To dates and reloads the agent's time off, if an agent is selected
-  function applyPeriod() {
+  function applyPeriod(options) {
+    const force = !!(options && options.force);
     const period = readPeriod();
     if (!period) return;
     periodFrom = period.from;
     periodTo = period.to;
     updateYearButtons();
-    if (activeTab === "absence") { updateSelection(); loadAbsence(); return; }
+    if (activeTab === "absence") { updateSelection(); loadAbsence({ force }); return; }
     if (selectedAgent) {
-      loadTimeOff();
+      loadTimeOff({ force });
     } else {
       updateSelection();
       renderCalendar();
@@ -1163,14 +1282,21 @@
 
   // ---------- Time Off Type codes (activity codes of category Time Off Type) ----------
   async function loadTimeOffTypes() {
-    if (timeOffTypesBuId === selectedBU.id) return;   // already loaded for this BU
+    const buId = selectedBU.id;
+    if (timeOffTypesBuId === buId) return;            // already in use
+    if (activityCodeCache.has(buId)) {                // read before in this session
+      timeOffTypes = activityCodeCache.get(buId);
+      timeOffTypesBuId = buId;
+      return;
+    }
     const codes = await readAllPages(
-      "workforcemanagement/businessunits/" + selectedBU.id + "/activitycodes",
+      "workforcemanagement/businessunits/" + buId + "/activitycodes",
       (n, p, pages) => showMessage("Retrieving time off types (activity codes) \u00b7 " + n + " read" + pageSuffix(p, pages))
     );
     console.log("Activity code categories:", [...new Set(codes.map(c => c.category))]);
     timeOffTypes = codes.filter(c => /time\s*off/i.test(c.category || "")).sort(byName);
-    timeOffTypesBuId = selectedBU.id;
+    activityCodeCache.set(buId, timeOffTypes);
+    timeOffTypesBuId = buId;
   }
 
   function colorFor(typeId) {
@@ -1265,7 +1391,7 @@
     };
   }
 
-  async function loadTimeOff() {
+  async function loadTimeOff(options) {
     if (!selectedAgent) return;
     const period = readPeriod();
     if (!period) return;
@@ -1275,12 +1401,13 @@
     updateYearButtons();
     $("loadTimeOffBtn").disabled = true;
     try {
-      showMessage("Reading time off requests for " + selectedAgent.name + " \u00b7 " + periodFrom + " to " + periodTo + "...");
+      const started = Date.now();
+      showMessage("Step 1 of 2 \u00b7 Reading the time off types, then the time off requests of " + selectedAgent.name + " \u00b7 " + periodFrom + " to " + periodTo + "...");
       await loadTimeOffTypes();
 
-      const base = "workforcemanagement/managementunits/" + selectedMU.id +
-                   "/users/" + selectedAgent.id + "/timeoffrequests";
-      const raw = await fetchAllTimeOffRequests(base, periodFrom, periodTo);
+      showMessage("Step 2 of 2 \u00b7 Reading the time off requests of " + selectedAgent.name + "...");
+      const got = await readAgentTimeOff(selectedMU, selectedAgent, periodFrom, periodTo, !!(options && options.force));
+      const raw = got.raw;
 
       if (raw.length) console.log("First time off request (raw):", raw[0]);
 
@@ -1294,7 +1421,9 @@
       renderCalendar();
 
       const undated = allApproved.filter(r => r.days.size === 0).length;
-      let msg = "Read " + raw.length + " time off requests, " + allApproved.length + " approved.";
+      let msg = "Done in " + ((Date.now() - started) / 1000).toFixed(1) + " s \u00b7 " + selectedAgent.name + ": " +
+                fmtNum(raw.length) + " time off requests, " + fmtNum(allApproved.length) + " approved" +
+                (got.fromCache ? " (from cache; press 'Apply period' to read again)" : "") + ".";
       if (undated > 0) {
         msg += " " + undated + " have no readable dates. Press F12 and check the console for the raw record.";
       }
@@ -1754,6 +1883,7 @@
     $("exportBtn").disabled = true;
     try {
       showMessage("Preparing CSV for " + selectedAgent.name + " \u00b7 checking " + allRequests.length + " requests in the period...");
+      await prefetchUserNames(allRequests.filter(r => /^approved$/i.test(r.status)).map(r => r.approvedById));
       const rows = await buildRows(selectedAgent.name, allRequests, period.from, period.to);
       if (rows.length === 0) {
         showMessage("No time off requests for " + selectedAgent.name + " between " + period.from + " and " + period.to + ".");
@@ -1769,7 +1899,9 @@
     }
   }
 
-  // Export for the selected Management Unit: all agents in the unit, all their Time Off requests
+  // Export for the selected Management Unit: all agents in the unit, all their Time Off requests.
+  // Uses the same cached bulk read as the chart, so an export right after viewing the chart
+  // needs no new requests for the time off.
   async function exportManagementUnit() {
     if (!selectedMU) {
       showMessage("Select a Management Unit first.", true);
@@ -1786,47 +1918,40 @@
     if (!target) { showMessage("Export cancelled."); return; }
 
     $("exportMuBtn").disabled = true;
+    const started = Date.now();
     try {
+      showMessage("Export step 1 of 4 \u00b7 Reading the time off types (activity codes)...");
       await loadTimeOffTypes();
 
-      showMessage("Reading agents in " + mu.name + "...");
-      const members = await readAllPages(
-        "workforcemanagement/managementunits/" + mu.id + "/users",
-        (n, p, pages) => showMessage("Reading agent list for " + mu.name + " \u00b7 " + n + " read" + pageSuffix(p, pages))
-      );
-      if (members.length === 0) {
+      showMessage("Export step 2 of 4 \u00b7 Reading the agents of " + mu.name + "...");
+      const agents = await getAgentsOfMU(mu, (n, p, pages) =>
+        showMessage("Export step 2 of 4 \u00b7 Reading the agents of " + mu.name + " \u00b7 " + n + " read" + pageSuffix(p, pages)));
+      if (agents.length === 0) {
         showMessage("No agents found in " + mu.name + ".");
         return;
       }
-      const agents = await fetchUsersByIds(members.map(m => m.id), n =>
-        showMessage("Reading agent details \u00b7 " + n + " of " + members.length + " agents"));
       agents.sort(byName);
 
-      // Read each agent's time off, a few agents at a time
-      const rows = [];
-      let failed = 0;
-      const exportStarted = Date.now();
-      const BATCH = 5;
-      const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
-      for (let i = 0; i < agents.length; i += BATCH) {
-        const batch = agents.slice(i, i + BATCH);
-        showMessage("Reading time off for " + namesOf(batch) + " \u00b7 agents " + (i + 1) + "-" +
-                    Math.min(i + BATCH, agents.length) + " of " + agents.length + " \u00b7 " +
-                    rows.length + " rows so far" + etaSuffix(exportStarted, i, agents.length));
-        const results = await Promise.allSettled(
-          batch.map(a => fetchAllTimeOffRequests(base(a.id), period.from, period.to))
-        );
-        for (let j = 0; j < batch.length; j++) {
-          const res = results[j];
-          if (res.status === "rejected") {
-            if (/session/i.test(res.reason.message)) throw res.reason;
-            failed++;
-            continue;
-          }
-          const requests = res.value.map(normalizeRequest);
-          rows.push(...await buildRows(labelOf(batch[j]), requests, period.from, period.to));
-        }
+      showMessage("Export step 3 of 4 \u00b7 Reading the time off requests of " + agents.length + " agents...");
+      const data = await readUnitTimeOff(mu, agents, period.from, period.to, info => {
+        const where = info.phase === "query"
+          ? "for all " + agents.length + " agents: request " + Math.min(info.done + 1, info.total) + " of " + info.total +
+            (info.window ? " (" + shortDay(info.window.from) + " to " + shortDay(info.window.to) + ")" : "")
+          : "agent by agent: " + Math.min(info.done + 1, info.total) + " of " + info.total;
+        showMessage("Export step 3 of 4 \u00b7 Reading time off " + where + " \u00b7 " + fmtNum(info.requests) +
+                    " requests so far" + etaSuffix(info.started, info.done, info.total));
+      });
+
+      showMessage("Export step 4 of 4 \u00b7 Looking up the approvers and building the rows...");
+      const perAgent = agents.map(a => ({ agent: a, requests: (data.byUser.get(a.id) || []).map(normalizeRequest) }));
+      const approverIds = [];
+      for (const x of perAgent) {
+        for (const r of x.requests) if (/^approved$/i.test(r.status)) approverIds.push(r.approvedById);
       }
+      await prefetchUserNames(approverIds);
+
+      const rows = [];
+      for (const x of perAgent) rows.push(...await buildRows(labelOf(x.agent), x.requests, period.from, period.to));
 
       if (rows.length === 0) {
         showMessage("No time off requests for " + mu.name + " between " + period.from + " and " + period.to + ".");
@@ -1835,8 +1960,10 @@
       rows.sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2]) || a[5].localeCompare(b[5]));
 
       await writeCsv(target, toCsvText(rows), fileName);
-      const note = failed > 0 ? " (" + failed + " agent(s) could not be read)" : "";
-      showMessage("Exported " + rows.length + " rows for " + agents.length + " agents to " + fileName + "." + note);
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      const note = failureNote(data);
+      showMessage("Exported " + fmtNum(rows.length) + " rows for " + agents.length + " agents to " + fileName +
+                  " in " + seconds + " s" + (data.fromCache ? " (time off from cache)" : "") + "." + (note ? " " + note : ""), !!note);
     } catch (err) {
       showMessage("Export failed. " + err.message, true);
       console.error(err);
@@ -1867,7 +1994,7 @@
   $("nextYearBtn").addEventListener("click", () => { setYear(new Date().getFullYear() + 1); applyPeriod(); });
   $("fromDate").addEventListener("change", updateYearButtons);
   $("toDate").addEventListener("change", updateYearButtons);
-  $("loadTimeOffBtn").addEventListener("click", applyPeriod);
+  $("loadTimeOffBtn").addEventListener("click", () => applyPeriod({ force: true }));
 
   $("exportBtn").addEventListener("click", exportAgent);
   $("exportMuBtn").addEventListener("click", exportManagementUnit);
@@ -1908,6 +2035,237 @@
     agentCache.set(mu.id, agents);
     return agents.slice();
   }
+
+  // ---------- caches (cleared by Refresh data and by Log out) ----------
+  let buListCache = null;                 // business units
+  const muListCache = new Map();          // business unit id -> management units
+  const activityCodeCache = new Map();    // business unit id -> time off activity codes
+  const unitTimeOffCache = new Map();     // "muId|from|to" -> time off of all agents of the unit
+  const agentTimeOffCache = new Map();    // "muId|agentId|from|to" -> time off of one agent
+  let absenceError = "";                  // last problem while reading the unit, shown on screen
+
+  function clearAllCaches() {
+    buListCache = null;
+    muListCache.clear();
+    agentCache.clear();
+    activityCodeCache.clear();
+    unitTimeOffCache.clear();
+    agentTimeOffCache.clear();
+    userNameCache.clear();
+    timeOffTypesBuId = null;
+  }
+
+  async function getBusinessUnits(onProgress) {
+    if (!buListCache) buListCache = await readAllPages("workforcemanagement/businessunits", onProgress);
+    return buListCache.slice();
+  }
+
+  // Management units of one business unit. Uses the business unit's own list; if that is not
+  // available, reads all units and keeps the ones of this business unit.
+  async function getManagementUnitsOfBU(bu, onProgress) {
+    if (muListCache.has(bu.id)) return muListCache.get(bu.id).slice();
+    let list = null;
+    try {
+      const data = await apiGet("workforcemanagement/businessunits/" + bu.id + "/managementunits");
+      list = Array.isArray(data.entities) ? data.entities : null;
+      if (list && onProgress) onProgress(list.length);
+    } catch (err) {
+      if (/session/i.test(err.message)) throw err;
+      console.warn("Management units of the business unit could not be read directly (" + err.message + "); reading all units instead.");
+    }
+    if (!list || list.length === 0) {
+      const all = await readAllPages("workforcemanagement/managementunits", onProgress);
+      list = all.filter(mu => mu.businessUnit && mu.businessUnit.id === bu.id);
+    }
+    muListCache.set(bu.id, list);
+    return list.slice();
+  }
+
+  function addDaysKey(key, n) {
+    const d = parseDateInput(key);
+    d.setDate(d.getDate() + n);
+    return keyOf(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  // Splits a period into windows of at most maxDays days
+  function splitPeriod(from, to, maxDays) {
+    const out = [];
+    let start = from;
+    while (start <= to) {
+      let end = addDaysKey(start, maxDays - 1);
+      if (end > to) end = to;
+      out.push({ from: start, to: end });
+      start = addDaysKey(end, 1);
+    }
+    return out;
+  }
+
+  // Time off of every agent of a unit for a period, cached. Uses the bulk query
+  // (all agents at once, up to 31 days per request). If the bulk query cannot be used,
+  // falls back to one request per agent.
+  async function readUnitTimeOff(mu, agents, from, to, report) {
+    const key = mu.id + "|" + from + "|" + to;
+    const cached = unitTimeOffCache.get(key);
+    if (cached && agents.every(a => cached.agentIds.has(a.id))) {
+      return Object.assign({}, cached, { fromCache: true });
+    }
+    let data;
+    try {
+      data = await readUnitTimeOffBulk(mu, agents.map(a => a.id), from, to, report);
+    } catch (err) {
+      if (/session/i.test(err.message)) throw err;
+      console.warn("The bulk time off query could not be used (" + err.message + "). Reading agent by agent instead.");
+      data = await readUnitTimeOffPerAgent(mu, agents, from, to, report);
+      data.bulkProblem = err.message;
+    }
+    if (data.failedAgents.length === 0) unitTimeOffCache.set(key, data);
+    return Object.assign({}, data, { fromCache: false });
+  }
+
+  // POST /api/v2/workforcemanagement/managementunits/{id}/timeoffrequests/query
+  // One request covers many agents and up to 31 days. The first window starts 31 days before
+  // the period, so requests that begin earlier and run into the period are included too.
+  // The number of agents per request starts at up to 500 and is halved if Genesys refuses it.
+  async function readUnitTimeOffBulk(mu, ids, from, to, report) {
+    const windows = splitPeriod(addDaysKey(from, -31), to, 31);
+    const path = "workforcemanagement/managementunits/" + mu.id + "/timeoffrequests/query";
+    const byId = new Map();
+    const started = Date.now();
+    let done = 0;
+    let total = 0;
+
+    const tell = w => { if (report) report({ phase: "query", done, total, window: w, requests: byId.size, started }); };
+
+    const query = async (w, userIds) => {
+      const data = await apiPost(path, { userIds, dateRange: { startDate: w.from, endDate: w.to } });
+      const list = data && (Array.isArray(data.timeOffRequests) ? data.timeOffRequests
+                          : Array.isArray(data.entities) ? data.entities : null);
+      if (!list) {
+        const err = new Error("The bulk time off query returned an unexpected answer.");
+        err.status = 0;
+        throw err;
+      }
+      for (const raw of list) if (raw && raw.id) byId.set(raw.id, raw);   // a request in two windows is kept once
+    };
+
+    if (ids.length > 0) {
+      // The first request also checks that the bulk query works here, and finds the group size
+      let chunk = Math.min(ids.length, 500);
+      for (;;) {
+        total = windows.length * Math.ceil(ids.length / chunk);
+        tell(windows[0]);
+        try {
+          await query(windows[0], ids.slice(0, chunk));
+          break;
+        } catch (err) {
+          if (err.status === 400 && chunk > 25) { chunk = Math.ceil(chunk / 2); continue; }
+          throw err;
+        }
+      }
+      const calls = [];
+      windows.forEach((w, wi) => {
+        for (let i = 0; i < ids.length; i += chunk) {
+          if (wi === 0 && i === 0) continue;            // already read above
+          calls.push({ w, userIds: ids.slice(i, i + chunk) });
+        }
+      });
+      total = calls.length + 1;
+      done = 1;
+      tell(windows[0]);
+
+      // The rest run three at a time; the rate-limit spacing still applies to each request
+      let next = 0;
+      let failure = null;
+      const worker = async () => {
+        while (!failure && next < calls.length) {
+          const call = calls[next++];
+          try {
+            await query(call.w, call.userIds);
+            done++;
+            tell(call.w);
+          } catch (err) {
+            failure = failure || err;
+          }
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      if (failure) throw failure;
+    }
+
+    const byUser = new Map();
+    for (const raw of byId.values()) {
+      const uid = raw.user && raw.user.id;
+      if (!uid) continue;
+      if (!byUser.has(uid)) byUser.set(uid, []);
+      byUser.get(uid).push(raw);
+    }
+    return {
+      byUser, agentIds: new Set(ids), failedAgentIds: new Set(), method: "bulk",
+      calls: total, failedAgents: [], reasons: new Map(), requestCount: byId.size
+    };
+  }
+
+  // Fallback: GET .../managementunits/{id}/users/{userId}/timeoffrequests, five agents at a time
+  async function readUnitTimeOffPerAgent(mu, agents, from, to, report) {
+    const byUser = new Map();
+    const failedAgents = [];
+    const failedAgentIds = new Set();
+    const reasons = new Map();
+    let requestCount = 0;
+    const started = Date.now();
+    const BATCH = 5;
+    const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
+
+    for (let i = 0; i < agents.length; i += BATCH) {
+      const batch = agents.slice(i, i + BATCH);
+      if (report) report({ phase: "agents", done: i, total: agents.length, batch, requests: requestCount, started });
+      const results = await Promise.allSettled(batch.map(a => fetchAllTimeOffRequests(base(a.id), from, to)));
+      results.forEach((res, j) => {
+        if (res.status === "rejected") {
+          if (/session/i.test(res.reason.message)) throw res.reason;
+          failedAgents.push(labelOf(batch[j]));
+          failedAgentIds.add(batch[j].id);
+          reasons.set(res.reason.message, (reasons.get(res.reason.message) || 0) + 1);
+          return;
+        }
+        byUser.set(batch[j].id, res.value);
+        requestCount += res.value.length;
+      });
+    }
+    if (report) report({ phase: "agents", done: agents.length, total: agents.length, requests: requestCount, started });
+    return {
+      byUser, agentIds: new Set(agents.map(a => a.id)), failedAgentIds, method: "per-agent",
+      calls: agents.length, failedAgents, reasons, requestCount
+    };
+  }
+
+  // Time off of one agent, cached. Uses the unit's data when it has already been read.
+  async function readAgentTimeOff(mu, agent, from, to, force) {
+    const key = mu.id + "|" + agent.id + "|" + from + "|" + to;
+    if (!force) {
+      if (agentTimeOffCache.has(key)) return { raw: agentTimeOffCache.get(key), fromCache: true };
+      const unit = unitTimeOffCache.get(mu.id + "|" + from + "|" + to);
+      if (unit && unit.agentIds.has(agent.id) && !unit.failedAgentIds.has(agent.id)) {
+        return { raw: unit.byUser.get(agent.id) || [], fromCache: true };
+      }
+    }
+    const raw = await fetchAllTimeOffRequests(
+      "workforcemanagement/managementunits/" + mu.id + "/users/" + agent.id + "/timeoffrequests", from, to);
+    agentTimeOffCache.set(key, raw);
+    return { raw, fromCache: false };
+  }
+
+  // A sentence about agents that could not be read, with names and the most common reason
+  function failureNote(data) {
+    if (!data.failedAgents.length) return "";
+    const top = [...data.reasons.entries()].sort((a, b) => b[1] - a[1])[0];
+    const names = data.failedAgents.slice(0, 3).join(", ") +
+                  (data.failedAgents.length > 3 ? " and " + (data.failedAgents.length - 3) + " more" : "");
+    return data.failedAgents.length + " agent(s) could not be read (" + names + "). Reason: " + (top ? top[0] : "unknown") +
+           " Press 'Refresh data' to try again.";
+  }
+
+  const fmtNum = n => Number(n).toLocaleString();
 
   let absenceRun = 0;            // identifies the latest request, so older results are ignored
   let absenceLoading = false;
@@ -2100,11 +2458,13 @@
     return " \u00b7 about " + formatEta(left) + " left";
   }
 
-  // Reads every agent's time off in the selected Management Unit and counts approved
-  // absences per day and activity code, split into full and partial days.
+  // Reads the time off of every agent in the selected Management Unit (bulk query, cached)
+  // and counts approved absences per day and activity code, split into full and partial days.
   // With { silent: true } it runs in the background and does not change the status bar.
+  // With { force: true } the data of this unit and period is read again from Genesys.
   async function loadAbsence(options) {
     const silent = !!(options && options.silent);
+    const force = !!(options && options.force);
     const say = text => { if (!silent) showMessage(text); };
 
     if (!selectedMU) {
@@ -2114,6 +2474,7 @@
     const period = readPeriod();
     if (!period) return;
     const mu = selectedMU;
+    const bu = selectedBU;
     periodFrom = period.from;
     periodTo = period.to;
     updateYearButtons();
@@ -2121,85 +2482,119 @@
     const run = ++absenceRun;
     const started = Date.now();
     absenceLoading = true;
-    absenceProgress = { pct: 4, text: "Reading agents in " + mu.name + "..." };
-    renderAbsence();
+    absenceError = "";
+    if (force) unitTimeOffCache.delete(mu.id + "|" + period.from + "|" + period.to);
+
+    const steps = [
+      { label: "Time off types of " + bu.name, state: "active", detail: "" },
+      { label: "Agents of " + mu.name, state: "todo", detail: "" },
+      { label: "Time off requests " + period.from + " to " + period.to, state: "todo", detail: "" },
+      { label: "Count the absences and draw the chart", state: "todo", detail: "" }
+    ];
+    const setStep = (i, state, detail) => {
+      steps[i].state = state;
+      if (detail !== undefined) steps[i].detail = detail;
+    };
+    const progress = (pct, text) => {
+      if (run !== absenceRun) return;
+      absenceProgress = { pct, text, steps: steps.map(s => Object.assign({}, s)) };
+      renderAbsence();
+      say(text);
+    };
+
     $("refreshAbsenceBtn").disabled = true;
-    say("Reading agents in " + mu.name + "...");
 
     try {
-      await loadTimeOffTypes();   // activity code names for the legend
-
-      const agents = await getAgentsOfMU(mu, (n, p, pages) => say("Reading agent list for " + mu.name + " \u00b7 " + n + " read" + pageSuffix(p, pages)));
+      progress(3, "Step 1 of 4 \u00b7 Reading the time off types (activity codes) of " + bu.name + "...");
+      await loadTimeOffTypes();
       if (run !== absenceRun) return;
+      setStep(0, "done", timeOffTypes.length + " types");
 
-      const total = agents.length;
+      setStep(1, "active");
+      progress(8, "Step 2 of 4 \u00b7 Reading the agents of " + mu.name + "...");
+      const agents = await getAgentsOfMU(mu, (n, p, pages) =>
+        progress(10, "Step 2 of 4 \u00b7 Reading the agents of " + mu.name + " \u00b7 " + n + " read" + pageSuffix(p, pages)));
+      if (run !== absenceRun) return;
+      setStep(1, "done", agents.length + " agents");
+
+      setStep(2, "active");
+      progress(14, "Step 3 of 4 \u00b7 Reading the time off requests of " + agents.length + " agents...");
+      const data = await readUnitTimeOff(mu, agents, period.from, period.to, info => {
+        if (run !== absenceRun) return;
+        const pct = 14 + Math.round(80 * info.done / Math.max(info.total, 1));
+        const eta = etaSuffix(info.started, info.done, info.total);
+        let text;
+        if (info.phase === "query") {
+          text = "Step 3 of 4 \u00b7 Reading time off for all " + agents.length + " agents: request " +
+                 Math.min(info.done + 1, info.total) + " of " + info.total +
+                 (info.window ? " (" + shortDay(info.window.from) + " to " + shortDay(info.window.to) + ")" : "") +
+                 " \u00b7 " + fmtNum(info.requests) + " requests so far" + eta;
+          setStep(2, "active", info.done + " of " + info.total + " requests to Genesys done");
+        } else {
+          text = "Step 3 of 4 \u00b7 Reading time off agent by agent" + (info.batch ? " for " + namesOf(info.batch) : "") +
+                 " \u00b7 agents " + Math.min(info.done + 1, info.total) + "-" + Math.min(info.done + 5, info.total) +
+                 " of " + info.total + " \u00b7 " + fmtNum(info.requests) + " requests so far" + eta;
+          setStep(2, "active", info.done + " of " + info.total + " agents done");
+        }
+        progress(pct, text);
+      });
+      if (run !== absenceRun) return;
+      if (agents.length > 0 && data.failedAgents.length === agents.length) {
+        // Nothing could be read: show the reason instead of an empty chart
+        const top = [...data.reasons.entries()].sort((a, b) => b[1] - a[1])[0];
+        throw new Error("None of the " + agents.length + " agents could be read. " + (top ? top[0] : ""));
+      }
+      setStep(2, "done", fmtNum(data.requestCount) + " requests" + (data.fromCache ? ", from cache" : ""));
+
+      setStep(3, "active");
+      progress(96, "Step 4 of 4 \u00b7 Counting the absences and drawing the chart...");
+
       const byDay = new Map();      // day -> Map(typeId -> { full, partial })
       const typeNames = new Map();  // typeId -> name
-      const details = new Map();    // day -> [{ agent, typeId, typeName, partial }]
-      let failed = 0;
+      const details = new Map();    // day -> [{ agent, typeId, typeName, partial, minutes, paid }]
       let requestsRead = 0;
-      const base = id => "workforcemanagement/managementunits/" + mu.id + "/users/" + id + "/timeoffrequests";
-      const BATCH = 5;
 
-      for (let i = 0; i < total; i += BATCH) {
-        const batch = agents.slice(i, i + BATCH);
-        const text = "Reading time off for " + namesOf(batch) + " \u00b7 agents " + (i + 1) + "-" +
-                     Math.min(i + BATCH, total) + " of " + total + " \u00b7 " + requestsRead +
-                     " requests so far" + etaSuffix(started, i, total);
-        absenceProgress = { pct: 8 + Math.round(88 * i / Math.max(total, 1)), text };
-        renderAbsence();
-        say(text);
-
-        const results = await Promise.allSettled(
-          batch.map(a => fetchAllTimeOffRequests(base(a.id), period.from, period.to))
-        );
-        if (run !== absenceRun) return;
-
-        results.forEach((res, j) => {
-          if (res.status === "rejected") {
-            if (/session/i.test(res.reason.message)) throw res.reason;
-            failed++;
-            return;
+      for (const a of agents) {
+        const agentName = labelOf(a);
+        for (const raw of data.byUser.get(a.id) || []) {
+          requestsRead++;
+          const r = normalizeRequest(raw);
+          if (!/^approved$/i.test(r.status)) continue;
+          typeNames.set(r.typeId, r.typeName);
+          for (const e of r.entries) {
+            if (e.date < period.from || e.date > period.to) continue;
+            if (!byDay.has(e.date)) byDay.set(e.date, new Map());
+            const perType = byDay.get(e.date);
+            const cell = perType.get(r.typeId) || { full: 0, partial: 0 };
+            if (r.partial) cell.partial++; else cell.full++;
+            perType.set(r.typeId, cell);
+            if (!details.has(e.date)) details.set(e.date, []);
+            details.get(e.date).push({ agent: agentName, typeId: r.typeId, typeName: r.typeName, partial: r.partial, minutes: e.durationMin, paid: r.paid });
           }
-          const agentName = labelOf(batch[j]);
-          for (const raw of res.value) {
-            requestsRead++;
-            const r = normalizeRequest(raw);
-            if (!/^approved$/i.test(r.status)) continue;
-            typeNames.set(r.typeId, r.typeName);
-            for (const e of r.entries) {
-              if (e.date < period.from || e.date > period.to) continue;
-              if (!byDay.has(e.date)) byDay.set(e.date, new Map());
-              const perType = byDay.get(e.date);
-              const cell = perType.get(r.typeId) || { full: 0, partial: 0 };
-              if (r.partial) cell.partial++; else cell.full++;
-              perType.set(r.typeId, cell);
-              if (!details.has(e.date)) details.set(e.date, []);
-              details.get(e.date).push({ agent: agentName, typeId: r.typeId, typeName: r.typeName, partial: r.partial, minutes: e.durationMin, paid: r.paid });
-            }
-          }
-        });
+        }
       }
 
       if (run !== absenceRun) return;
 
+      const failed = data.failedAgents.length;
       absenceCache = {
         muId: mu.id, muName: mu.name, from: period.from, to: period.to,
-        byDay, typeNames, details, agents: total, failed, requestsRead,
+        byDay, typeNames, details, agents: agents.length, failed, requestsRead,
         generatedAt: new Date()
       };
       resetAbsenceView(absenceCache);
       absenceLoading = false;
       renderAbsence();
 
-      say("Read " + total + " agents and " + requestsRead + " time off requests. " +
-          absenceTotal(absenceCache, dayKeysBetween(period.from, period.to)) +
-          " approved absences in " + mu.name + "." +
-          (failed ? " " + failed + " agent(s) could not be read." : ""));
-      if (failed) showMessage("Absence data loaded, but " + failed + " agent(s) could not be read.", true);
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      say("Done in " + seconds + " s \u00b7 " + mu.name + ": " + agents.length + " agents, " + fmtNum(requestsRead) +
+          " time off requests, " + fmtNum(absenceTotal(absenceCache, dayKeysBetween(period.from, period.to))) +
+          " approved absences" + (data.fromCache ? " (from cache; press 'Refresh data' to read again)" : "") + ".");
+      if (failed) showMessage(failureNote(data), true);
     } catch (err) {
       if (run === absenceRun) {
         absenceLoading = false;
+        absenceError = err.message;
         showMessage("Could not load absence. " + err.message, true);
         renderAbsence();
       }
@@ -2384,6 +2779,34 @@
     svg.appendChild(sel);
 
     let start = null;
+
+    // Hovering shows the date under the pointer (or the range being dragged) above the strip
+    const tip = el("div", "overview-tip");
+    tip.hidden = true;
+    const marker = svgEl("rect", { x: 0, y: 0, width: Math.max(barW, 2), height: H, fill: "rgba(33,67,162,0.4)", visibility: "hidden" });
+    svg.appendChild(marker);
+    const showTip = (e, i) => {
+      if (start !== null) {
+        const a = Math.min(start, i);
+        const b = Math.max(start, i);
+        tip.textContent = shortDay(allDays[a]) + " to " + shortDay(allDays[b]) + " \u00b7 " + (b - a + 1) + (b === a ? " day" : " days");
+      } else {
+        const v = totals[i];
+        tip.textContent = formatDay(allDays[i]) + " \u00b7 " + v + (v === 1 ? " absence" : " absences");
+      }
+      marker.setAttribute("x", i * barW);
+      marker.setAttribute("visibility", "visible");
+      tip.hidden = false;
+      const wr = wrap.getBoundingClientRect();
+      const sr = svg.getBoundingClientRect();
+      const w = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(e.clientX - wr.left - w / 2, wr.width - w)) + "px";
+      tip.style.top = (sr.top - wr.top - tip.offsetHeight - 6) + "px";
+    };
+    const hideTip = () => {
+      tip.hidden = true;
+      marker.setAttribute("visibility", "hidden");
+    };
     const idxAt = e => {
       const r = svg.getBoundingClientRect();
       const x = ((e.clientX - r.left) / r.width) * W;
@@ -2397,8 +2820,14 @@
       start = idxAt(e);
       svg.setPointerCapture(e.pointerId);
       draw(start, start);
+      showTip(e, start);
     });
-    svg.addEventListener("pointermove", e => { if (start !== null) draw(start, idxAt(e)); });
+    svg.addEventListener("pointermove", e => {
+      const i = idxAt(e);
+      if (start !== null) draw(start, i);
+      showTip(e, i);
+    });
+    svg.addEventListener("pointerleave", () => { if (start === null) hideTip(); });
     svg.addEventListener("pointerup", e => {
       if (start === null) return;
       const end = idxAt(e);
@@ -2420,6 +2849,7 @@
     wrap.appendChild(el("div", "overview-label",
       "Overview of the period: drag across the bars to choose a sub-period. Double-click for the full period."));
     wrap.appendChild(svg);
+    wrap.appendChild(tip);
     return wrap;
   }
 
@@ -2857,6 +3287,16 @@
     track.appendChild(fill);
     card.appendChild(track);
     card.appendChild(el("div", "progress-text", absenceProgress.text || "Starting..."));
+    if (absenceProgress.steps) {
+      const list = el("ul", "progress-steps");
+      for (const s of absenceProgress.steps) {
+        const item = el("li", "progress-step " + s.state);
+        item.appendChild(el("span", "step-icon"));
+        item.appendChild(el("span", null, s.label + (s.detail ? " \u00b7 " + s.detail : "")));
+        list.appendChild(item);
+      }
+      card.appendChild(list);
+    }
     card.appendChild(el("div", "progress-note", "You can keep working in the calendar tab while this runs."));
     return card;
   }
@@ -2954,7 +3394,14 @@
     const valid = c && c.muId === selectedMU.id && c.from === periodFrom && c.to === periodTo;
     if (!valid) {
       setExportButtons(false);
-      body.appendChild(emptyState("Press 'Refresh data' to read the approved absences for this Management Unit."));
+      if (absenceError) {
+        const next = /session/i.test(absenceError) ? " Log in again, then press 'Refresh data'." : " Press 'Refresh data' to try again.";
+        const box = emptyState("Could not load the absences. " + absenceError + next);
+        box.classList.add("error-text");
+        body.appendChild(box);
+      } else {
+        body.appendChild(emptyState("Press 'Refresh data' to read the approved absences for this Management Unit."));
+      }
       return;
     }
     setExportButtons(true);
@@ -3123,7 +3570,7 @@
 
   document.querySelectorAll(".tab").forEach(t =>
     t.addEventListener("click", () => switchTab(t.dataset.tab)));
-  $("refreshAbsenceBtn").addEventListener("click", () => loadAbsence());
+  $("refreshAbsenceBtn").addEventListener("click", () => { clearAllCaches(); loadAbsence({ force: true }); });
   $("pngBtn").addEventListener("click", exportChartPng);
   $("printBtn").addEventListener("click", printAbsence);
 
